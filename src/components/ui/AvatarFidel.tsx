@@ -8,8 +8,9 @@ const TAMANOS = {
 } as const
 
 /**
- * Cara de Fidel, el agente. El gradiente de marca se reserva para él:
- * donde aparece, lo que sigue lo dijo o lo sugirió Fidel.
+ * Logo de Fidel, el agente: una F con la flecha de engineX. Es SVG en línea para seguir el tema
+ * (claro/oscuro) con `light-dark()`, igual que el resto de los colores (ver index.css).
+ * Donde aparece, lo que sigue lo dijo o lo sugirió Fidel.
  */
 export function AvatarFidel({
   tamano = 'md',
@@ -22,18 +23,32 @@ export function AvatarFidel({
   className?: string
 }) {
   return (
-    <span
+    <svg
       aria-hidden="true"
+      viewBox="0 0 100 100"
       className={cn(
-        'fidel-gradiente grid shrink-0 place-items-center rounded-full text-white shadow-[inset_0_1px_0_#ffffff59,inset_0_-6px_10px_-6px_#00000059]',
+        'shrink-0 rounded-full',
         pensando && 'animate-latido motion-reduce:animate-none',
         TAMANOS[tamano],
         className,
       )}
     >
-      <svg viewBox="0 0 24 24" className="size-[58%]" fill="currentColor">
-        <path d="M12 2c.6 6 4 9.4 10 10-6 .6-9.4 4-10 10-.6-6-4-9.4-10-10 6-.6 9.4-4 10-10Z" />
-      </svg>
-    </span>
+      <circle
+        cx="50"
+        cy="50"
+        r="48"
+        strokeWidth="2"
+        style={{
+          fill: 'light-dark(#f4f4f2, #0e1116)',
+          stroke: 'light-dark(#d9dbd6, #d9dbd673)',
+        }}
+      />
+      <path
+        d="M30 27H56V37H41V47H55V57H41V74H30Z"
+        style={{ fill: 'light-dark(#0e1116, #f4f4f2)' }}
+      />
+      <path d="M57 46 L71 32" fill="none" stroke="#ff5b2e" strokeWidth="9" />
+      <path d="M60 27.5 H74 V42" fill="none" stroke="#ff5b2e" strokeWidth="9" />
+    </svg>
   )
 }
