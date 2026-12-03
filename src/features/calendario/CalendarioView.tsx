@@ -8,6 +8,7 @@ import { EstadoError } from '@/components/estados'
 import type { CalendarioSearch } from '@/app/search'
 import { conRendimiento } from '@/domain/metrics'
 import { claveDia, claveMes, desplazarMes, diasDeGrilla } from '@/lib/fecha'
+import { AvisoPrimerSync } from '@/features/registro/AvisoPrimerSync'
 import { Agenda } from './Agenda'
 import { agruparPorDia, programadasDelCalendario, type ItemCalendario, type Tipo } from './agrupar'
 import { BarraMes } from './BarraMes'
@@ -135,6 +136,7 @@ export function CalendarioView() {
         onFiltro={alternar}
         onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
       />
+      <AvisoPrimerSync />
       {isPending && (
         <div role="status" aria-label="Cargando el mes" className="flex flex-col gap-4">
           <ResumenEsqueleto />

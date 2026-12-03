@@ -191,3 +191,25 @@ describe('reintentarConsulta', () => {
     }
   })
 })
+
+describe('urlDeImagen', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it('una ruta /api/ del backend se resuelve contra VITE_API_URL, con su prefijo', async () => {
+    vi.stubEnv('VITE_API_URL', 'https://api.ejemplo.com/v1/')
+    vi.resetModules()
+    const { urlDeImagen } = await import('./http')
+    expect(urlDeImagen('/api/portadas/abc?c=1&vence=2&firma=f')).toBe(
+      'https://api.ejemplo.com/v1/api/portadas/abc?c=1&vence=2&firma=f',
+    )
+    expect(urlDeImagen('https://cdn.ejemplo.com/a.jpg')).toBe('https://cdn.ejemplo.com/a.jpg')
+  })
+
+  it('sin VITE_API_URL (demo con mocks) deja la URL como está', async () => {
+    const { urlDeImagen } = await import('./http')
+    expect(urlDeImagen('/api/portadas/abc')).toBe('/api/portadas/abc')
+  })
+})

@@ -37,7 +37,13 @@ const ID_COMERCIO = '5a1f6c3e-8d2b-4f0a-9c7e-1b2d3e4f5a6b'
 export type PuntoDePartida = 'sin_comercio' | EstadoComercio
 
 const REDES_DEMO: RedDeConexion[] = [
-  { id: 'red-ig', plataforma: 'instagram', username: 'casaalamo', estado: 'conectada' },
+  {
+    id: 'red-ig',
+    plataforma: 'instagram',
+    username: 'casaalamo',
+    estado: 'conectada',
+    sincronizando: false,
+  },
 ]
 
 function partida(punto: PuntoDePartida): Estado {
@@ -157,6 +163,7 @@ export function sincronizar(): { nuevas: number; redes: RedDeConexion[] } {
         plataforma: pendiente.plataforma,
         username: `${pendiente.plataforma}.demo`,
         estado: 'conectada',
+        sincronizando: false,
       })
       nuevas = 1
     }
@@ -190,6 +197,11 @@ export function cargarCuentaPropia(cuerpo: { apiKey?: unknown }): {
 export function marcarParaReconectar(plataforma: Red) {
   const red = estado.redes.find((r) => r.plataforma === plataforma)
   if (red) red.estado = 'hay_que_reconectar'
+}
+
+/** Para los tests: todas las redes siguen (o dejan de seguir) trayendo sus primeras publicaciones. */
+export function fijarSincronizando(valor: boolean) {
+  for (const red of estado.redes) red.sincronizando = valor
 }
 
 export function agregarRedMock(red: RedDeConexion) {

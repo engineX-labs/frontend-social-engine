@@ -50,6 +50,14 @@ export function urlApi(path: string): URL {
   return new URL(base + path, window.location.origin)
 }
 
+/**
+ * La URL de una imagen que da la API. Una ruta que empieza con `/api/` (la copia propia de una portada) es relativa
+ * al backend, no al front: se le antepone `VITE_API_URL`. Cualquier otra (https de un CDN) queda como está.
+ */
+export function urlDeImagen(url: string): string {
+  return url.startsWith('/api/') && API_URL ? urlApi(url).toString() : url
+}
+
 /** Cabeceras del pedido más `Authorization: Bearer` cuando hay token. */
 export async function cabecerasConAuth(base?: HeadersInit): Promise<Headers> {
   const cabeceras = new Headers(base)
