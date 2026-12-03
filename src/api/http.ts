@@ -34,7 +34,7 @@ export const USAR_MOCKS = !API_URL
  * Qué parte de la API simula MSW:
  * - `todo`: sin `VITE_API_URL` (demo de Vercel y tests).
  * - `chat`: con `VITE_API_URL` y `VITE_MOCK_CHAT=true`; el calendario va al backend real y solo el
- *   chat sigue simulado, porque `POST /api/chat` todavía no existe (S4).
+ *   chat sigue simulado (útil sin modelo configurado en el backend; `POST /api/chat` ya existe).
  * - `ninguno`: todo va al backend.
  */
 export type ModoMocks = 'todo' | 'chat' | 'ninguno'
