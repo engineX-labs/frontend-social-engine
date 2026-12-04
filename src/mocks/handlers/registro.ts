@@ -4,6 +4,7 @@ import {
   cargarCuentaPropia,
   crearComercio,
   iniciarConexion,
+  renombrarComercio,
   redesDeConexion,
   sincronizar,
   yo,
@@ -27,6 +28,11 @@ export const registroHandlers = [
       const { comercio, estado } = crearComercio(cuerpo)
       return HttpResponse.json(comercio, { status: estado })
     }),
+  ),
+  http.patch('*/api/comercio', ({ request }) =>
+    responder(async () =>
+      HttpResponse.json(renombrarComercio((await request.json().catch(() => ({}))) as object)),
+    ),
   ),
   http.post('*/api/conexion/cuenta', ({ request }) =>
     responder(async () => {
