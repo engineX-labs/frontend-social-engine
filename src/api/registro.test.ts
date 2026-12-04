@@ -70,7 +70,13 @@ describe('contrato del alta (mocks)', () => {
     fijarRegistro('activo')
     expect(await apiFetch('/api/conexion/redes')).toEqual({
       redes: [
-        { id: 'red-ig', plataforma: 'instagram', username: 'casaalamo', estado: 'conectada' },
+        {
+          id: 'red-ig',
+          plataforma: 'instagram',
+          username: 'casaalamo',
+          estado: 'conectada',
+          sincronizando: false,
+        },
       ],
       plataformasFaltantes: ['tiktok'],
     })

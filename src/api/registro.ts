@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Red } from '@/domain/types'
 import { apiFetch } from './http'
+import { marcarEsperandoPrimerSync } from './primerSync'
 
 /** Estado de la cuenta de un comercio (lo calcula el backend; el front solo lo lee). */
 export type EstadoComercio = 'en_preparacion' | 'sin_redes' | 'activo'
@@ -27,6 +28,8 @@ export interface RedDeConexion {
   plataforma: Red
   username: string
   estado: EstadoRed
+  /** Todavía no terminó su primer sync: sus publicaciones pueden no estar en el calendario. */
+  sincronizando: boolean
 }
 
 export interface RedesDeConexion {
@@ -90,7 +93,8 @@ export function useSincronizarRedes() {
   return useMutation({
     mutationFn: () =>
       apiFetch<ResultadoSincronizar>('/api/conexion/redes/sincronizar', { method: 'POST' }),
-    onSuccess: () => {
+    onSuccess: (r) => {
+      if (r.nuevas > 0) marcarEsperandoPrimerSync() // el backend baja sus publicaciones en segundo plano
       void consultas.invalidateQueries({ queryKey: ['conexion'] })
       void consultas.invalidateQueries({ queryKey: ['yo'] })
     },
@@ -106,7 +110,8 @@ export function useCargarCuenta() {
   return useMutation({
     mutationFn: (apiKey: string) =>
       apiFetch<ResultadoCuenta>('/api/conexion/cuenta', { method: 'POST', json: { apiKey } }),
-    onSuccess: () => {
+    onSuccess: (r) => {
+      if (r.redes.length > 0) marcarEsperandoPrimerSync() // el backend baja sus publicaciones en segundo plano
       void consultas.invalidateQueries({ queryKey: ['conexion'] })
       void consultas.invalidateQueries({ queryKey: ['yo'] })
     },
