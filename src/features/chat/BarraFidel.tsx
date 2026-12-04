@@ -1,4 +1,4 @@
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, SquarePen } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { AvatarFidel } from '@/components/ui/AvatarFidel'
@@ -70,6 +70,17 @@ export function BarraFidel() {
                       : 'Tu analista de Instagram'}
                 </p>
               </div>
+              {chat.mensajes.length > 0 && (
+                <Boton
+                  variante="fantasma"
+                  tamano="icono-sm"
+                  onClick={chat.nueva}
+                  aria-label="Nueva conversación"
+                  title="Nueva conversación"
+                >
+                  <SquarePen className="size-4" aria-hidden="true" />
+                </Boton>
+              )}
               <Boton
                 variante="fantasma"
                 tamano="icono-sm"

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { chatMock } from '@/mocks/handlers/chat'
@@ -271,5 +271,73 @@ describe('historial hacia la API', () => {
     await userEvent.type(screen.getByRole('textbox'), 'dos{Enter}')
     await screen.findByText('Ok')
     expect(cuerpos[1]?.mensajes).toEqual([{ rol: 'usuario', texto: 'uno\n\ndos' }])
+  })
+})
+
+describe('conversación guardada', () => {
+  async function preguntarAlgo() {
+    montar()
+    await userEvent.type(
+      await screen.findByRole('textbox'),
+      '¿A qué hora me conviene publicar?{Enter}',
+    )
+    await screen.findByText(/De 18 a 22 h tu mediana/)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeInTheDocument())
+  }
+
+  it('al recargar la conversación sigue ahí', async () => {
+    await preguntarAlgo()
+    cleanup() // como recargar la página: se desmonta todo; lo único que queda es el almacenamiento
+    montar()
+    // (la pregunta también es una sugerencia de la bienvenida: se espera la respuesta, que solo está guardada)
+    expect(await screen.findByText(/De 18 a 22 h tu mediana/)).toBeInTheDocument()
+    expect(screen.getByRole('log')).toHaveTextContent('¿A qué hora me conviene publicar?')
+    expect(screen.queryByText('Hola, soy Fidel')).not.toBeInTheDocument()
+  })
+
+  it('«Nueva conversación» la borra, también de lo guardado', async () => {
+    await preguntarAlgo()
+    await userEvent.click(screen.getByRole('button', { name: 'Nueva conversación' }))
+    expect(await screen.findByText('Hola, soy Fidel')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nueva conversación' })).not.toBeInTheDocument()
+    cleanup()
+    montar()
+    expect(await screen.findByText('Hola, soy Fidel')).toBeInTheDocument()
+  })
+
+  it('sin conversación todavía no ofrece «Nueva conversación»', async () => {
+    montar()
+    await screen.findByText('Hola, soy Fidel')
+    expect(screen.queryByRole('button', { name: 'Nueva conversación' })).not.toBeInTheDocument()
+  })
+
+  it('lo que se pregunta después de recargar sigue la misma conversación', async () => {
+    await preguntarAlgo()
+    cleanup()
+    let peticion: PeticionChat | undefined
+    server.use(
+      http.post('*/api/chat', async ({ request }) => {
+        peticion = (await request.json()) as PeticionChat
+        return new HttpResponse(
+          new ReadableStream({
+            start(c) {
+              c.enqueue(delta('Va'))
+              c.enqueue(FIN)
+              c.close()
+            },
+          }),
+          { headers: SSE },
+        )
+      }),
+    )
+    montar()
+    await screen.findByText(/De 18 a 22 h tu mediana/)
+    await userEvent.type(screen.getByRole('textbox'), 'y el mes pasado{Enter}')
+    await screen.findByText('Va')
+    expect(peticion?.mensajes.map((m) => m.texto)).toEqual([
+      '¿A qué hora me conviene publicar?',
+      expect.stringContaining('De 18 a 22 h'),
+      'y el mes pasado',
+    ])
   })
 })
