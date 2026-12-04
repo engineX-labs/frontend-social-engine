@@ -199,7 +199,6 @@ export function CalendarioView() {
               porDia={porDia}
               rendimientos={rendimientos}
               escritorio={escritorio}
-              conRed={conPublicar}
               onDia={elegirDia}
               onMas={(dia) => ir({ dia })}
               onItem={abrir}

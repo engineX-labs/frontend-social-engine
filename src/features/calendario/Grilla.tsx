@@ -36,7 +36,6 @@ interface Props {
   rendimientos: Rendimientos
   escritorio: boolean
   /** Con publicar y programar prendido, todo lleva el ícono de su red (con la apagada, solo TikTok). */
-  conRed?: boolean
   onDia: (dia: string) => void
   /** "+N más": elige el día sin alternar (siempre abre su agenda). */
   onMas: (dia: string) => void
@@ -60,7 +59,6 @@ export function Grilla({
   porDia,
   rendimientos,
   escritorio,
-  conRed = false,
   onDia,
   onMas,
   onItem,
@@ -148,7 +146,6 @@ export function Grilla({
                       <Chip
                         key={it.id}
                         item={it}
-                        conRed={conRed}
                         rendimiento={rendimientos.get(it.id)}
                         retraso={retraso}
                         onClick={() => onItem(it)}
@@ -261,20 +258,18 @@ function Puntos({ items, rendimientos }: { items: ItemCalendario[]; rendimientos
 
 function Chip({
   item,
-  conRed,
   rendimiento,
   retraso,
   onClick,
 }: {
   item: Publicada | Idea
-  conRed: boolean
   rendimiento?: { razon: number; clase: ClaseRendimiento }
   retraso: number
   onClick: () => void
 }) {
   const publicada = item.tipo === 'publicada'
-  // Con publicar prendido (o si la publicación ya es de TikTok) se dice y se ve la red.
-  const red = publicada && (conRed || item.red !== 'instagram') ? item.red : null
+  // Toda publicada dice y muestra su red; las ideas todavía no tienen.
+  const red = publicada ? item.red : null
   return (
     <button
       type="button"

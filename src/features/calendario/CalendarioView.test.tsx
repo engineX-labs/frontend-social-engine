@@ -49,7 +49,9 @@ describe('CalendarioView (escritorio)', () => {
       'listitem',
     )
     expect(dias.length % 7).toBe(0)
-    expect(await screen.findByRole('button', { name: '20:04 Reel, publicada' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: '20:04 Reel en Instagram, publicada' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '19:00 Carrusel, sugerida' })).toBeInTheDocument()
     expect(screen.getByText(/Fidel te sugiere 3 ideas/)).toBeInTheDocument()
   })
@@ -96,14 +98,18 @@ describe('CalendarioView (escritorio)', () => {
       'aria-pressed',
       'false',
     )
-    expect(screen.getByRole('button', { name: '20:04 Reel, publicada' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '20:04 Reel en Instagram, publicada' }),
+    ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Publicadas/ }))
     await waitFor(() => expect(screen.queryByRole('button', { name: /publicada$/ })).toBeNull())
   })
 
   it('un clic en un chip setea `item` en la URL', async () => {
     const router = montar('/?mes=2026-11')
-    await userEvent.click(await screen.findByRole('button', { name: '20:04 Reel, publicada' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: '20:04 Reel en Instagram, publicada' }),
+    )
     await waitFor(() => expect(busqueda(router).item).toBe('pub-1'))
     expect(busqueda(router).mes).toBe('2026-11')
   })
@@ -247,7 +253,7 @@ describe('CalendarioView (móvil)', () => {
 
   it('reduce la grilla a días y muestra la agenda del día elegido', async () => {
     const router = montar('/?mes=2026-11')
-    expect(screen.queryByRole('button', { name: '20:04 Reel, publicada' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '20:04 Reel en Instagram, publicada' })).toBeNull()
     const dia = await screen.findByRole('button', { name: /^jueves 5 de noviembre: 1 publicada/ })
     expect(dia).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(dia)
