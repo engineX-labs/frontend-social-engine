@@ -1,8 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { yoQuery } from '@/api/registro'
 import type { CalendarioSearch } from '@/app/search'
 import { useMedia } from '@/lib/useMedia'
 import { ANCHO_FIDEL, FidelContext, type Fidel } from './contexto'
+import { claveDeConversacion } from './guardado'
 import { useChat } from './useChat'
 
 const ruta = getRouteApi('/')
@@ -29,6 +32,9 @@ function guardar(clave: string, valor: string) {
 const limitar = (n: number) => Math.round(Math.min(ANCHO_FIDEL.max, Math.max(ANCHO_FIDEL.min, n)))
 
 export function FidelProvider({ children }: { children: ReactNode }) {
+  // La conversación es de cada comercio: con otra cuenta se carga la suya (ver `useChat`).
+  const comercioId = useQuery(yoQuery()).data?.comercio?.id
+  const clave = comercioId ? claveDeConversacion(comercioId) : null
   const escritorio = useMedia('(min-width: 1024px)', true)
   const navigate = ruta.useNavigate()
   const sobre = useRouterState({
@@ -40,7 +46,7 @@ export function FidelProvider({ children }: { children: ReactNode }) {
       s.location.pathname === '/' ? (s.location.search as CalendarioSearch).fidel : undefined,
   })
 
-  const chat = useChat({ itemId: sobre })
+  const chat = useChat({ itemId: sobre, clave })
   // En escritorio la barra arranca abierta la primera vez: Fidel es lo que se viene a ver.
   const [fija, setFija] = useState(() => leer(CLAVE_ABIERTO) !== '0')
   const [hoja, setHoja] = useState(false)

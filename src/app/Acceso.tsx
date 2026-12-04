@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { alNoAutorizado, registrarProveedorDeToken } from '@/api/auth'
 import { Marca } from '@/components/Marca'
+import { borrarTodasLasConversaciones } from '@/features/chat/guardado'
 import { borrarBorrador } from '@/features/contexto/borrador'
 import { MODO_DE_REGISTRO, type ModoDeRegistro } from './modoDeRegistro'
 
@@ -68,6 +69,7 @@ function Puerta({ children, registro }: { children: ReactNode; registro: ModoDeR
     if (isLoaded && !isSignedIn) {
       consultas.clear()
       borrarBorrador() // el borrador del cuestionario es del usuario anterior
+      borrarTodasLasConversaciones() // y las conversaciones con Fidel también
     }
   }, [isLoaded, isSignedIn, consultas])
 

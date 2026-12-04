@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { SquarePen, X } from 'lucide-react'
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { AvatarFidel } from '@/components/ui/AvatarFidel'
@@ -105,6 +105,17 @@ function Hoja() {
           <header className="flex items-center gap-3 border-b border-hairline px-4 pt-1 pb-3">
             <AvatarFidel tamano="sm" pensando={chat.ocupado} />
             <h2 className="flex-1 text-base font-bold">Fidel</h2>
+            {chat.mensajes.length > 0 && (
+              <Boton
+                variante="fantasma"
+                tamano="icono"
+                onClick={chat.nueva}
+                aria-label="Nueva conversación"
+                title="Nueva conversación"
+              >
+                <SquarePen className="size-5" aria-hidden="true" />
+              </Boton>
+            )}
             <Boton
               ref={cerrarRef}
               variante="fantasma"
