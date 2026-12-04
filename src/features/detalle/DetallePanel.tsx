@@ -8,12 +8,14 @@ import { esErrorDeAcceso, mensajeDeApi } from '@/api/errores'
 import { ApiError } from '@/api/http'
 import { EstadoError } from '@/components/estados'
 import { EtiquetaTipo } from '@/components/EtiquetaTipo'
+import { IconoRed } from '@/components/IconoRed'
 import { AvatarFidel } from '@/components/ui/AvatarFidel'
 import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
 import { conRendimiento } from '@/domain/metrics'
 import { diaLargo } from '@/lib/fecha'
 import { atraparTab } from '@/lib/foco'
+import { NOMBRE_RED } from '@/lib/redes'
 import { useMedia } from '@/lib/useMedia'
 import { DetalleIdea } from './DetalleIdea'
 import { DetallePublicada } from './DetallePublicada'
@@ -147,7 +149,22 @@ function Panel({ id, resolviendo = false }: { id: string; resolviendo?: boolean 
           className="flex items-start gap-3 px-5 pb-4 pt-2 min-[820px]:pt-5"
         >
           <div className="min-w-0 flex-1 space-y-2.5">
-            {item ? <EtiquetaTipo tipo={item.tipo} /> : <Esqueleto className="h-6 w-24" />}
+            {item ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <EtiquetaTipo tipo={item.tipo} />
+                {item.tipo === 'publicada' && (
+                  <span
+                    data-testid="red-de-la-publicacion"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted"
+                  >
+                    <IconoRed red={item.red} className="size-4" />
+                    {NOMBRE_RED[item.red]}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <Esqueleto className="h-6 w-24" />
+            )}
             <h2
               id="detalle-titulo"
               className="text-xl font-extrabold leading-tight tracking-[-0.02em] first-letter:uppercase"

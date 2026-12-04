@@ -99,6 +99,30 @@ describe('DetallePanel', () => {
     expect(router.state.location.search).toEqual({ mes: '2026-11' })
   })
 
+  it('publicada: dice de qué red es, sea Instagram o TikTok', async () => {
+    await montar('/?item=pub-1')
+    expect(await within(await panel()).findByTestId('red-de-la-publicacion')).toHaveTextContent(
+      'Instagram',
+    )
+  })
+
+  it('publicada de TikTok: muestra TikTok', async () => {
+    const pub = buscarItem('pub-1') as Publicada
+    server.use(
+      http.get('*/api/items/:id', () => HttpResponse.json({ ...pub, id: 'pub-tt', red: 'tiktok' })),
+    )
+    await montar('/?item=pub-tt')
+    expect(await within(await panel()).findByTestId('red-de-la-publicacion')).toHaveTextContent(
+      'TikTok',
+    )
+  })
+
+  it('idea: no muestra red', async () => {
+    await montar('/?item=idea-2')
+    await within(await panel()).findByRole('button', { name: /Preguntarle a Fidel/ })
+    expect(screen.queryByTestId('red-de-la-publicacion')).not.toBeInTheDocument()
+  })
+
   it('Escape cierra el panel', async () => {
     const { router } = await montar('/?item=pub-1')
     await panel()

@@ -151,8 +151,10 @@ describe('Calendario con piezas programadas (escritorio)', () => {
       name: '18:00 Video en TikTok, publicada',
     })
     expect(within(chipTikTok).getByText('Video')).toBeInTheDocument()
-    // La de Instagram, con publicar apagado, queda como siempre: sin red en el nombre.
-    expect(screen.getByRole('button', { name: '18:00 Historia, publicada' })).toBeInTheDocument()
+    // La de Instagram también dice su red, con publicar apagado o prendido.
+    expect(
+      screen.getByRole('button', { name: '18:00 Historia en Instagram, publicada' }),
+    ).toBeInTheDocument()
     // Y la agenda del día nombra la red.
     expect(screen.getAllByText('TikTok').length).toBeGreaterThan(0)
   })
@@ -169,7 +171,7 @@ describe('Calendario con piezas programadas (escritorio)', () => {
     // Las mismas cifras que con publicar apagado (donde las piezas ni se dibujan).
     vi.unstubAllEnvs()
     montar('/?mes=2026-11')
-    await screen.findByRole('button', { name: '20:04 Reel, publicada' })
+    await screen.findByRole('button', { name: '20:04 Reel en Instagram, publicada' })
     expect(await cifras()).toEqual(conPiezas)
     expect(conPiezas.length).toBeGreaterThan(0)
   })
@@ -314,7 +316,7 @@ describe('Calendario con la publicación apagada', () => {
     try {
       montar('/?mes=2026-11')
       expect(
-        await screen.findByRole('button', { name: '20:04 Reel, publicada' }),
+        await screen.findByRole('button', { name: '20:04 Reel en Instagram, publicada' }),
       ).toBeInTheDocument()
       // El mock de calendario sí manda `programadas`: la UI las ignora.
       expect(screen.queryByRole('button', { name: /programada$/ })).toBeNull()

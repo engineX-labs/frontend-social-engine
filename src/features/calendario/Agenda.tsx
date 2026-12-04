@@ -78,9 +78,8 @@ export function Agenda({
                 </li>
               )
             const rendimiento = it.tipo === 'publicada' ? rendimientos.get(it.id) : undefined
-            // Con publicar prendido (o si la publicación ya es de TikTok) se dice y se ve la red.
-            const red =
-              it.tipo === 'publicada' && (conRed || it.red !== 'instagram') ? it.red : null
+            // Toda publicada dice y muestra su red; las ideas todavía no tienen.
+            const red = it.tipo === 'publicada' ? it.red : null
             return (
               <li
                 key={it.id}
