@@ -20,9 +20,33 @@ describe('contrato del alta (mocks)', () => {
           nombre: 'Casa Álamo',
           estado: e,
           contexto: 'pendiente',
+          marca: {
+            fotoUrl: null,
+            fotoVersion: null,
+            redPrincipal:
+              e === 'activo'
+                ? { plataforma: 'instagram', username: 'casaalamo', perfilUrl: expect.any(String) }
+                : null,
+          },
         },
       })
     }
+  })
+
+  it('PATCH /api/comercio: cambia el nombre, valida el largo y pide comercio', async () => {
+    const pedir = (cuerpo: object) =>
+      fetch(urlApi('/api/comercio'), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo),
+      })
+    const bien = await pedir({ nombre: '  Rústico Oliva ' })
+    expect(bien.status).toBe(200)
+    expect(await bien.json()).toMatchObject({ nombre: 'Rústico Oliva' })
+    expect(await apiFetch('/api/yo')).toMatchObject({ comercio: { nombre: 'Rústico Oliva' } })
+    expect((await pedir({ nombre: '' })).status).toBe(422)
+    fijarRegistro('sin_comercio')
+    expect((await pedir({ nombre: 'X' })).status).toBe(403)
   })
 
   it('POST /api/comercio: 201 si lo crea, 200 (el mismo) si ya existía', async () => {

@@ -9,11 +9,28 @@ export type EstadoComercio = 'en_preparacion' | 'sin_redes' | 'activo'
 /** El cuestionario de contexto (`GET /api/contexto`); `/api/yo` lo adelanta para decidir la entrada. */
 export type EstadoContexto = 'pendiente' | 'completo' | 'salteado'
 
+/** La red de la que sale el usuario que se muestra (Instagram antes que TikTok). */
+export interface RedPrincipal {
+  plataforma: Red
+  username: string
+  perfilUrl: string | null
+}
+
+/** Cómo se ve el comercio en la app. */
+export interface Marca {
+  /** Ruta firmada de la foto de perfil (relativa al backend); `null` hasta que el sync la guarda. */
+  fotoUrl: string | null
+  /** Cambia cuando cambia la foto: sirve para saber si hay que volver a subirla a Clerk. */
+  fotoVersion: string | null
+  redPrincipal: RedPrincipal | null
+}
+
 export interface ComercioPropio {
   id: string
   nombre: string
   estado: EstadoComercio
   contexto: EstadoContexto
+  marca: Marca
 }
 
 /** `GET /api/yo`: `comercio` es `null` para un usuario que todavía no hizo la bienvenida. */
@@ -62,6 +79,16 @@ export function useCrearComercio() {
   return useMutation({
     mutationFn: (nombre: string) =>
       apiFetch<ComercioPropio>('/api/comercio', { method: 'POST', json: { nombre } }),
+    onSuccess: (comercio) => consultas.setQueryData<Yo>(yoQuery().queryKey, { comercio }),
+  })
+}
+
+/** `PATCH /api/comercio`: cambia el nombre que se ve en la cabecera. */
+export function useRenombrarComercio() {
+  const consultas = useQueryClient()
+  return useMutation({
+    mutationFn: (nombre: string) =>
+      apiFetch<ComercioPropio>('/api/comercio', { method: 'PATCH', json: { nombre } }),
     onSuccess: (comercio) => consultas.setQueryData<Yo>(yoQuery().queryKey, { comercio }),
   })
 }

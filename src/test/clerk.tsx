@@ -24,7 +24,11 @@ function suscribir(oyente: () => void) {
 
 const getToken = async () => (estado.isSignedIn ? estado.token : null)
 
+/** El usuario de Clerk de los tests: solo lo que usa la app (la foto de perfil). */
+const usuario = { id: 'user_de_prueba', setProfileImage: vi.fn(async () => ({})) }
+
 export const clerkPrueba = {
+  usuario,
   signOut: vi.fn(async () => clerkPrueba.fijar({ isSignedIn: false })),
   fijar(parcial: Partial<EstadoClerk>) {
     estado = { ...estado, ...parcial }
@@ -33,6 +37,7 @@ export const clerkPrueba = {
   restablecer() {
     estado = { ...INICIAL }
     clerkPrueba.signOut.mockClear()
+    usuario.setProfileImage.mockClear()
   },
 }
 
@@ -43,6 +48,15 @@ function useAuth() {
     isSignedIn: actual.isSignedIn,
     getToken,
     signOut: clerkPrueba.signOut,
+  }
+}
+
+function useUser() {
+  const actual = useSyncExternalStore(suscribir, () => estado)
+  return {
+    isLoaded: actual.isLoaded,
+    isSignedIn: actual.isSignedIn,
+    user: actual.isSignedIn ? usuario : null,
   }
 }
 
@@ -74,4 +88,5 @@ export const moduloClerkDePrueba = {
     },
   ),
   useAuth,
+  useUser,
 }

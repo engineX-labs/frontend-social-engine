@@ -1,4 +1,4 @@
-import type { ComercioPropio, EstadoComercio, RedDeConexion, Yo } from '@/api/registro'
+import type { ComercioPropio, EstadoComercio, Marca, RedDeConexion, Yo } from '@/api/registro'
 import { NOMBRE_COMERCIO_MAX } from '@/domain/registro'
 import { verContexto } from './contexto'
 import type { Red } from '@/domain/types'
@@ -92,12 +92,31 @@ export function estadoDelComercio(): EstadoComercio {
   return estado.redes.length > 0 ? 'activo' : 'sin_redes'
 }
 
+/** Como el backend: el usuario sale de la primera red (Instagram antes que TikTok); el mock no trae foto. */
+function marcaActual(): Marca {
+  const principal = PLATAFORMAS.map((p) => estado.redes.find((r) => r.plataforma === p)).find(
+    Boolean,
+  )
+  return {
+    fotoUrl: null,
+    fotoVersion: null,
+    redPrincipal: principal
+      ? {
+          plataforma: principal.plataforma,
+          username: principal.username,
+          perfilUrl: `https://www.${principal.plataforma}.com/${principal.username}`,
+        }
+      : null,
+  }
+}
+
 function comercioActual(): ComercioPropio | null {
   return (
     estado.comercio && {
       ...estado.comercio,
       estado: estadoDelComercio(),
       contexto: verContexto().estado,
+      marca: marcaActual(),
     }
   )
 }
@@ -111,14 +130,26 @@ export function crearComercio(cuerpo: { nombre?: unknown }): {
   estado: 200 | 201
 } {
   if (estado.comercio) return { comercio: comercioActual()!, estado: 200 }
+  const nombre = nombreValido(cuerpo)
+  estado.comercio = { id: ID_COMERCIO, nombre }
+  return { comercio: comercioActual()!, estado: 201 }
+}
+
+function nombreValido(cuerpo: { nombre?: unknown }): string {
   const nombre = typeof cuerpo.nombre === 'string' ? cuerpo.nombre.trim() : ''
   if (nombre.length < 1 || nombre.length > NOMBRE_COMERCIO_MAX)
     throw new ErrorRegistroMock(
       422,
       `El nombre debe tener entre 1 y ${NOMBRE_COMERCIO_MAX} caracteres`,
     )
-  estado.comercio = { id: ID_COMERCIO, nombre }
-  return { comercio: comercioActual()!, estado: 201 }
+  return nombre
+}
+
+export function renombrarComercio(cuerpo: { nombre?: unknown }): ComercioPropio {
+  if (!estado.comercio)
+    throw new ErrorRegistroMock(403, 'Tu usuario todavía no tiene un comercio asignado')
+  estado.comercio.nombre = nombreValido(cuerpo)
+  return comercioActual()!
 }
 
 function exigirComercio() {

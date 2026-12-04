@@ -1,17 +1,19 @@
 import { UserButton } from '@clerk/react'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Moon, Store, Sun } from 'lucide-react'
+import { useEffect } from 'react'
 import { Toaster } from 'sonner'
 import { USAR_MOCKS } from '@/api/http'
+import { useYo } from '@/api/registro'
+import { LogoComercio } from '@/components/LogoComercio'
 import { Marca } from '@/components/Marca'
 import { Boton } from '@/components/ui/Boton'
-import { IconoInstagram } from '@/components/ui/IconoInstagram'
 import { BarraFidel } from '@/features/chat/BarraFidel'
 import { useFidel } from '@/features/chat/contexto'
 import { FidelProvider } from '@/features/chat/FidelProvider'
 import { HojaFidel } from '@/features/chat/HojaFidel'
-import { CUENTA_DEMO } from '@/mocks/cuenta'
 import { cn } from '@/lib/utils'
+import { useFotoDeMarcaEnClerk } from './useFotoDeMarcaEnClerk'
 import { useTheme } from './useTheme'
 
 /** Un solo dashboard: el calendario, con Fidel al costado (escritorio) o a mano (móvil). */
@@ -27,6 +29,11 @@ function Marco() {
   const { tema, alternar } = useTheme()
   const { escritorio } = useFidel()
   const navegar = useNavigate()
+  const comercio = useYo().data?.comercio ?? null
+  useFotoDeMarcaEnClerk(comercio?.marca)
+  useEffect(() => {
+    document.title = comercio ? `${comercio.nombre} · social engine` : 'social engine · engineX'
+  }, [comercio])
   // En escritorio ancho el panel de detalle convive con la grilla: se reserva su espacio.
   const conPanel = useRouterState({
     select: (s) =>
@@ -44,17 +51,22 @@ function Marco() {
           <Marca />
         </Link>
         <div className="ml-auto flex min-w-0 items-center gap-2">
-          {USAR_MOCKS && (
-            <p
-              className="flex min-h-9 min-w-0 items-center gap-2 rounded-full border border-hairline bg-raised py-1 pr-1.5 pl-3 text-[13px] font-semibold"
-              title="Estás viendo datos de ejemplo"
+          {comercio && (
+            <Link
+              to="/perfil"
+              title="Perfil de marca"
+              className="flex min-h-9 min-w-0 items-center gap-2 rounded-full border border-hairline bg-raised py-1 pr-3 pl-1 text-[13px] font-semibold transition-colors duration-(--dur-fast) ease-brand hover:border-line-strong max-sm:pr-1"
             >
-              <IconoInstagram className="hidden size-3.5 text-muted min-[400px]:block" />
-              <span className="max-w-24 truncate sm:max-w-none">{CUENTA_DEMO.comercio}</span>
-              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold tracking-wide text-accent-ink">
-                Demo
+              <LogoComercio nombre={comercio.nombre} fotoUrl={comercio.marca.fotoUrl} />
+              <span className="max-w-32 truncate max-sm:sr-only sm:max-w-48">
+                {comercio.nombre}
               </span>
-            </p>
+              {USAR_MOCKS && (
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold tracking-wide text-accent-ink max-sm:hidden">
+                  Demo
+                </span>
+              )}
+            </Link>
           )}
           <Boton
             tamano="icono-sm"
@@ -70,6 +82,13 @@ function Marco() {
           </Boton>
           <UserButton>
             <UserButton.MenuItems>
+              {comercio && (
+                <UserButton.Action
+                  label={comercio.nombre}
+                  labelIcon={<Store className="size-4" aria-hidden="true" />}
+                  onClick={() => void navegar({ to: '/perfil' })}
+                />
+              )}
               <UserButton.Action
                 label="Perfil de marca"
                 labelIcon={<Store className="size-4" aria-hidden="true" />}
