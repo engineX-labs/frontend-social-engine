@@ -20,6 +20,10 @@ export interface CalendarioSearch {
   nueva?: true
   /** Con `nueva`, id de la pieza de la que se copian red, tipo, texto y archivos («Crear de nuevo»). */
   copiar?: string
+  /** Con `item` (un borrador sin fecha), día (YYYY-MM-DD) al que se lo lleva: abre su edición con esa fecha. */
+  programarEn?: string
+  /** Vista del calendario. Sin esto, el mes. */
+  vista?: 'semana'
 }
 
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -47,6 +51,9 @@ export function validarCalendarioSearch(raw: Record<string, unknown>): Calendari
   if (raw.nueva === true || raw.nueva === 'true' || raw.nueva === 1 || raw.nueva === '1')
     out.nueva = true
   if (typeof raw.copiar === 'string' && raw.copiar) out.copiar = raw.copiar
+  if (typeof raw.programarEn === 'string' && esDiaReal(raw.programarEn))
+    out.programarEn = raw.programarEn
+  if (raw.vista === 'semana') out.vista = 'semana'
   return out
 }
 

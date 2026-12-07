@@ -81,7 +81,10 @@ export function PanelProgramada({ id, inicial }: { id: string; inicial: Programa
   const red = redes.data?.find((r) => r.id === pieza.redId)
   const situacion = situacionDe(pieza)
 
-  const [editando, setEditando] = useState(false)
+  // Un borrador sin fecha llevado a un día (arrastrado o con «Elegir día») abre ya en edición, con ese día.
+  const { programarEn } = ruta.useSearch()
+  const diaElegido = pieza.estado === 'borrador' && !pieza.fecha ? programarEn : undefined
+  const [editando, setEditando] = useState(() => Boolean(diaElegido))
   const [reprogramando, setReprogramando] = useState(false)
   const [confirmar, setConfirmar] = useState<Confirmacion | null>(null)
   const [descartar, setDescartar] = useState(false)
@@ -98,7 +101,10 @@ export function PanelProgramada({ id, inicial }: { id: string; inicial: Programa
   const ocupado = borrar.isPending || editar.isPending || reintentar.isPending
 
   const cerrar = () =>
-    void navigate({ search: (prev) => ({ ...prev, item: undefined }), resetScroll: false })
+    void navigate({
+      search: (prev) => ({ ...prev, item: undefined, programarEn: undefined }),
+      resetScroll: false,
+    })
   // Con cambios sin guardar no se cierra de un golpe.
   const pedirCierre = () => (editando && sucio.current ? setDescartar(true) : cerrar())
 
@@ -205,6 +211,7 @@ export function PanelProgramada({ id, inicial }: { id: string; inicial: Programa
         ) : editando ? (
           <Compositor
             pieza={pieza}
+            diaInicial={diaElegido}
             onGuardada={(nueva, accion) => {
               guardarEnCache(nueva)
               toast(mensajeDeExito(nueva, accion))

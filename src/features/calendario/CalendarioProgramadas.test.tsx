@@ -6,7 +6,7 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { borrarProgramada, crearProgramada } from '@/api/publicacion'
@@ -17,6 +17,7 @@ import { avanzarPieza, mockPublicacion } from '@/mocks/programadas'
 import { server } from '@/mocks/server'
 import { crearRouter } from '@/router'
 import { CalendarioView } from './CalendarioView'
+import { TIPO_ARRASTRE } from './panelMes'
 
 function montar(ruta: string) {
   const root = createRootRoute()
@@ -159,10 +160,12 @@ describe('Calendario con piezas programadas (escritorio)', () => {
     expect(screen.getAllByText('TikTok').length).toBeGreaterThan(0)
   })
 
-  it('el resumen del mes no cuenta las piezas programadas', async () => {
+  it('el rendimiento del mes no cuenta las piezas programadas', async () => {
     const cifras = async () => {
-      const resumen = await screen.findByRole('region', { name: 'Resumen' })
-      return [...resumen.querySelectorAll('.sr-only')].map((n) => n.textContent)
+      const region = await screen.findByRole('region', { name: 'Rendimiento' })
+      const toggle = within(region).getByRole('button', { name: 'Rendimiento' })
+      if (toggle.getAttribute('aria-expanded') === 'false') await userEvent.click(toggle)
+      return [...region.querySelectorAll('.sr-only')].map((n) => n.textContent)
     }
     montar('/?mes=2026-11')
     await screen.findByRole('button', { name: '19:00 Video en TikTok, programada' })
@@ -251,15 +254,12 @@ describe('Calendario con piezas programadas (escritorio)', () => {
 describe('Borradores sin fecha', () => {
   beforeEach(() => prender())
 
-  it('es una fila plegada con su conteo, que se abre y deja abrir cada borrador', async () => {
+  it('es un bloque de «Tu mes» con su conteo y deja abrir cada borrador', async () => {
     const router = montar('/?mes=2026-11')
     const region = await screen.findByRole('region', { name: 'Borradores sin fecha' })
-    const boton = within(region).getByRole('button', { name: /Borradores sin fecha/ })
-    expect(boton).toHaveAttribute('aria-expanded', 'false')
-    expect(boton).toHaveTextContent('1')
-    expect(within(region).queryByRole('list')).toBeNull()
-    await userEvent.click(boton)
-    expect(boton).toHaveAttribute('aria-expanded', 'true')
+    expect(within(region).getByRole('heading', { name: /Borradores sin fecha/ })).toHaveTextContent(
+      '1',
+    )
     const tarjeta = within(region).getByRole('button', { name: 'Reel en Instagram, borrador' })
     expect(within(tarjeta).getByText(/Idea de reel/)).toBeInTheDocument()
     // No tiene hora: no es de ningún día.
@@ -267,13 +267,14 @@ describe('Borradores sin fecha', () => {
     await userEvent.click(tarjeta)
     await waitFor(() => expect(busqueda(router).item).toBe('prog-1'))
     expect(busqueda(router).dia).toBeUndefined()
+    expect(busqueda(router).programarEn).toBeUndefined()
   })
 
   it('con varios borradores cuenta todos y no depende del mes', async () => {
     await crearProgramada({ redId: 'red-tt', accion: 'borrador', tipo: 'video', medios: [] })
     montar('/?mes=2027-03')
     const region = await screen.findByRole('region', { name: 'Borradores sin fecha' })
-    expect(within(region).getByRole('button', { name: /Borradores sin fecha/ })).toHaveTextContent(
+    expect(within(region).getByRole('heading', { name: /Borradores sin fecha/ })).toHaveTextContent(
       '2',
     )
   })
@@ -429,5 +430,354 @@ describe('Detalle de una pieza guardada', () => {
     expect(dialogo).toContainElement(texto)
     expect(within(dialogo).queryByText(/No encontramos este elemento/)).not.toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Noviembre 2026' })).toBeInTheDocument()
+  })
+})
+
+describe('«Tu mes» con piezas programadas', () => {
+  beforeEach(() => prender())
+
+  it('lo que falló va primero y «Revisar» abre la más próxima', async () => {
+    await mezclarEstados()
+    const router = montar('/?mes=2026-11')
+    // Fallos del mes: prog-5 («No se publicó», 13/11) y la rechazada del 24/11; «Confirmando…» no cuenta.
+    const bloque = await screen.findByRole('region', { name: '2 piezas no se publicaron' })
+    expect(within(bloque).getAllByRole('listitem')).toHaveLength(2)
+    await userEvent.click(within(bloque).getByRole('button', { name: 'Revisar' }))
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-5'))
+  })
+
+  it('con un solo fallo lo dice en singular', async () => {
+    montar('/?mes=2026-11')
+    expect(await screen.findByRole('region', { name: '1 pieza no se publicó' })).toBeInTheDocument()
+  })
+
+  it('con publicar apagado no hay bloque de fallos ni de próximas', async () => {
+    vi.unstubAllEnvs()
+    montar('/?mes=2026-11')
+    await screen.findByRole('region', { name: 'Sugerencia de Fidel' })
+    expect(screen.queryByRole('region', { name: /no se publicó|no se publicaron/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Próximas' })).toBeNull()
+  })
+
+  it('«Próximas» lista las programadas desde hoy, la más cercana primero, y abre cada una', async () => {
+    const router = montar('/?mes=2026-11')
+    const bloque = await screen.findByRole('region', { name: 'Próximas' })
+    const filas = within(bloque).getAllByRole('listitem')
+    expect(filas).toHaveLength(2)
+    expect(filas[0]).toHaveTextContent('Carrusel')
+    expect(filas[0]).toHaveTextContent('jue 19')
+    expect(filas[1]).toHaveTextContent('Video')
+    await userEvent.click(within(filas[1]!).getByRole('button'))
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-3'))
+  })
+
+  it('una programada que ya está publicándose no es «próxima»', async () => {
+    await mezclarEstados()
+    montar('/?mes=2026-11')
+    const bloque = await screen.findByRole('region', { name: 'Próximas' })
+    expect(within(bloque).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(bloque).getByRole('listitem')).toHaveTextContent('Video')
+  })
+})
+
+describe('Grilla a todo el alto', () => {
+  beforeEach(() => prender())
+
+  it('un día desde hoy ofrece «+» y abre «Nueva publicación» en ese día', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Programar una publicación el jueves 19 de noviembre',
+      }),
+    )
+    await waitFor(() => expect(busqueda(router).nueva).toBe(true))
+    expect(busqueda(router).dia).toBe('2026-11-19')
+  })
+
+  it('hoy también se puede programar, y un día pasado no', async () => {
+    montar('/?mes=2026-11')
+    expect(
+      await screen.findByRole('button', {
+        name: 'Programar una publicación el miércoles 18 de noviembre',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Programar una publicación el martes 17 de noviembre/ }),
+    ).toBeNull()
+  })
+
+  it('con publicar apagado no hay «+» en los días', async () => {
+    vi.unstubAllEnvs()
+    montar('/?mes=2026-11')
+    await screen.findByRole('button', { name: '20:04 Reel en Instagram, publicada' })
+    expect(screen.queryByRole('button', { name: /Programar una publicación el/ })).toBeNull()
+  })
+
+  it('lo que falló no queda escondido detrás de «+N más»', async () => {
+    // El 13/11 ya tiene la fallida de las 12:00; con dos borradores más que salen antes, entran 3.
+    for (const h of [9, 10])
+      await crearProgramada({
+        redId: 'red-ig',
+        accion: 'borrador',
+        tipo: 'reel',
+        medios: [],
+        programadaPara: aUtcDesdeBA(2026, 11, 13, h, 0),
+      })
+    montar('/?mes=2026-11')
+    // Sin el orden, la celda mostraría las dos de la mañana y escondería el fallo.
+    expect(
+      await screen.findByRole('button', { name: '12:00 Foto en Instagram, falló' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '09:00 Reel en Instagram, borrador' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '10:00 Reel en Instagram, borrador' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Ver 1 publicación más del viernes 13 de noviembre' }),
+    ).toBeInTheDocument()
+  })
+
+  it('una programada lleva el reloj junto a la hora y solo dice su estado con texto si no es «Programada»', async () => {
+    montar('/?mes=2026-11')
+    const programada = await screen.findByRole('button', {
+      name: '19:00 Video en TikTok, programada',
+    })
+    expect(within(programada).queryByText('Programada')).toBeNull()
+    expect(within(programada).getByText('19:00')).toBeInTheDocument()
+  })
+})
+
+describe('Llevar un borrador sin fecha a un día', () => {
+  beforeEach(() => prender())
+
+  const celdaDe = async (nombre: string) =>
+    (await screen.findByRole('button', { name: new RegExp(`^${nombre}:`) })).closest('li')!
+  const soltar = (celda: Element, id: string) => {
+    const dataTransfer = {
+      types: [TIPO_ARRASTRE, 'text/plain'],
+      getData: (tipo: string) => (tipo === TIPO_ARRASTRE ? id : ''),
+      dropEffect: '',
+    }
+    fireEvent.dragOver(celda, { dataTransfer })
+    fireEvent.drop(celda, { dataTransfer })
+  }
+
+  it('soltarlo sobre un día desde hoy abre su edición con ese día', async () => {
+    const router = montar('/?mes=2026-11')
+    const celda = await celdaDe('viernes 20 de noviembre')
+    await screen.findByRole('region', { name: 'Borradores sin fecha' })
+    soltar(celda, 'prog-1')
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-1'))
+    expect(busqueda(router).programarEn).toBe('2026-11-20')
+    expect(busqueda(router).dia).toBe('2026-11-20')
+  })
+
+  it('mientras está encima, la celda dice que se puede soltar', async () => {
+    montar('/?mes=2026-11')
+    const celda = await celdaDe('viernes 20 de noviembre')
+    fireEvent.dragOver(celda, { dataTransfer: { types: [TIPO_ARRASTRE], dropEffect: '' } })
+    expect(await within(celda).findByText('Soltá para programar')).toBeInTheDocument()
+    fireEvent.dragLeave(celda, { relatedTarget: document.body })
+    await waitFor(() => expect(within(celda).queryByText('Soltá para programar')).toBeNull())
+  })
+
+  it('un día pasado no acepta el borrador', async () => {
+    const router = montar('/?mes=2026-11')
+    const celda = await celdaDe('martes 17 de noviembre')
+    await screen.findByRole('region', { name: 'Borradores sin fecha' })
+    soltar(celda, 'prog-1')
+    fireEvent.dragOver(celda, { dataTransfer: { types: [TIPO_ARRASTRE], dropEffect: '' } })
+    expect(within(celda).queryByText('Soltá para programar')).toBeNull()
+    expect(busqueda(router).item).toBeUndefined()
+  })
+
+  it('un día de otro mes (relleno de la grilla) no acepta el borrador', async () => {
+    const router = montar('/?mes=2026-11')
+    await screen.findByRole('region', { name: 'Borradores sin fecha' })
+    // El 30/11 es del mes; el 1/12 es relleno y no tiene botón de día.
+    const celdas = within(await screen.findByRole('list', { name: 'Días del mes' })).getAllByRole(
+      'listitem',
+    )
+    soltar(celdas[celdas.length - 1]!, 'prog-1')
+    expect(busqueda(router).item).toBeUndefined()
+  })
+
+  it('con «Elegir día» (teclado y táctil) lleva el borrador al día elegido', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Elegir día para Reel en Instagram' }),
+    )
+    const campo = screen.getByLabelText('Día para Reel en Instagram')
+    expect(campo).toHaveAttribute('min', '2026-11-18')
+    fireEvent.change(campo, { target: { value: '2026-11-25' } })
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-1'))
+    expect(busqueda(router).programarEn).toBe('2026-11-25')
+  })
+
+  it('«Elegir día» ignora un día pasado', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Elegir día para Reel en Instagram' }),
+    )
+    fireEvent.change(screen.getByLabelText('Día para Reel en Instagram'), {
+      target: { value: '2026-11-10' },
+    })
+    expect(busqueda(router).item).toBeUndefined()
+  })
+
+  it('llevarlo a un día de otro mes cambia de mes', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Elegir día para Reel en Instagram' }),
+    )
+    fireEvent.change(screen.getByLabelText('Día para Reel en Instagram'), {
+      target: { value: '2026-12-03' },
+    })
+    await waitFor(() => expect(busqueda(router).mes).toBe('2026-12'))
+    expect(busqueda(router).programarEn).toBe('2026-12-03')
+  })
+
+  it('abrir otra pieza después no arrastra el día elegido', async () => {
+    const router = montar('/?mes=2026-11&item=prog-1&programarEn=2026-11-20')
+    await userEvent.click(
+      await screen.findByRole('button', { name: '19:00 Video en TikTok, programada' }),
+    )
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-3'))
+    expect(busqueda(router).programarEn).toBeUndefined()
+  })
+
+  it('con publicar apagado no se ofrece llevar borradores a un día', async () => {
+    vi.unstubAllEnvs()
+    montar('/?mes=2026-11')
+    await screen.findByRole('button', { name: '20:04 Reel en Instagram, publicada' })
+    expect(screen.queryByRole('region', { name: 'Borradores sin fecha' })).toBeNull()
+  })
+
+  it('el panel del borrador abre en edición con la fecha puesta (con la app entera)', async () => {
+    const history = createMemoryHistory({
+      initialEntries: ['/?mes=2026-11&item=prog-1&programarEn=2026-11-20'],
+    })
+    const router = crearRouter(history)
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    await router.load()
+    // Primero se resuelve qué es el id y después aparece el panel del borrador, ya en edición.
+    const fecha = await screen.findByLabelText('Fecha')
+    expect(within(screen.getByRole('dialog')).getByLabelText('Fecha')).toBe(fecha)
+    expect(fecha).toHaveValue('2026-11-20')
+  })
+
+  it('sin `programarEn` el borrador abre en su detalle, no en edición', async () => {
+    const history = createMemoryHistory({ initialEntries: ['/?mes=2026-11&item=prog-1'] })
+    const router = crearRouter(history)
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    await router.load()
+    expect(await screen.findByRole('button', { name: /Editar/ })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Fecha')).toBeNull()
+  })
+})
+
+describe('Vista Semana', () => {
+  beforeEach(() => prender())
+
+  it('el selector pasa de Mes a Semana y vuelve, y la semana sigue al día elegido', async () => {
+    await mezclarEstados()
+    const router = montar('/?mes=2026-11&dia=2026-11-19')
+    await screen.findByRole('list', { name: 'Días del mes' })
+    await userEvent.click(screen.getByRole('button', { name: 'Semana' }))
+    await waitFor(() => expect(busqueda(router).vista).toBe('semana'))
+    expect(await screen.findByRole('heading', { name: /16–22 de noviembre/ })).toBeInTheDocument()
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    expect(within(semana).getAllByRole('listitem')).toHaveLength(7)
+    expect(
+      await within(semana).findByRole('button', {
+        name: '20:00 Carrusel en Instagram, publicando',
+      }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mes' }))
+    await waitFor(() => expect(busqueda(router).vista).toBeUndefined())
+    expect(await screen.findByRole('list', { name: 'Días del mes' })).toBeInTheDocument()
+  })
+
+  it('‹ › mueven de a una semana y llevan el mes y el día con ellos', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    await screen.findByRole('heading', { name: /16–22 de noviembre/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    expect(await screen.findByRole('heading', { name: /23–29 de noviembre/ })).toBeInTheDocument()
+    expect(busqueda(router).dia).toBe('2026-11-26')
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    // Una semana que cruza de mes trae los dos meses.
+    expect(await screen.findByRole('heading', { name: /30 nov – 6 dic/ })).toBeInTheDocument()
+    expect(busqueda(router).dia).toBe('2026-12-03')
+    expect(busqueda(router).mes).toBe('2026-12')
+    expect(
+      within(screen.getByRole('list', { name: 'Semana' })).getAllByRole('listitem'),
+    ).toHaveLength(7)
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    expect(await screen.findByRole('heading', { name: /23–29 de noviembre/ })).toBeInTheDocument()
+  })
+
+  it('«+ Programar» está desde hoy; un día pasado no lo tiene', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    await screen.findByRole('list', { name: 'Semana' })
+    expect(
+      screen.queryByRole('button', { name: /Programar una publicación el martes 17 de noviembre/ }),
+    ).toBeNull()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Programar una publicación el jueves 19 de noviembre' }),
+    )
+    await waitFor(() => expect(busqueda(router).nueva).toBe(true))
+    expect(busqueda(router).dia).toBe('2026-11-19')
+  })
+
+  it('soltar un borrador sin fecha sobre un día de la semana abre su edición con ese día', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    await screen.findByRole('region', { name: 'Borradores sin fecha' })
+    const columna = await screen.findByRole('listitem', { name: 'viernes 20 de noviembre' })
+    const dataTransfer = {
+      types: [TIPO_ARRASTRE, 'text/plain'],
+      getData: (tipo: string) => (tipo === TIPO_ARRASTRE ? 'prog-1' : ''),
+      dropEffect: '',
+    }
+    fireEvent.dragOver(columna, { dataTransfer })
+    expect(await within(columna).findByText('Soltá para programar')).toBeInTheDocument()
+    fireEvent.drop(columna, { dataTransfer })
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-1'))
+    expect(busqueda(router).programarEn).toBe('2026-11-20')
+  })
+
+  it('«Ver semana» de «Próximas» abre la semana de hoy', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver semana' }))
+    await waitFor(() => expect(busqueda(router).vista).toBe('semana'))
+    expect(busqueda(router).dia).toBe('2026-11-18')
+  })
+
+  it('en pantalla angosta se ignora y queda el mes', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      onchange: null,
+      dispatchEvent: () => false,
+    }))
+    montar('/?mes=2026-11&vista=semana')
+    await screen.findByRole('heading', { name: /Noviembre/ })
+    expect(screen.queryByRole('list', { name: 'Semana' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Vista del calendario' })).toBeNull()
   })
 })

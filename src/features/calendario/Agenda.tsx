@@ -19,6 +19,8 @@ interface Props {
   rendimientos: Rendimientos
   /** Cuántas hay ese día pero están ocultas por los filtros. */
   ocultas: number
+  /** Va dentro de «Tu mes»: sin el margen de arriba. */
+  enPanel?: boolean
   /** Con publicar y programar prendido, todo lleva su red y el vacío nombra las piezas programadas. */
   conRed?: boolean
   onItem: (item: ItemCalendario) => void
@@ -34,11 +36,12 @@ export function Agenda({
   rendimientos,
   ocultas,
   conRed = false,
+  enPanel = false,
   onItem,
   onProgramar,
 }: Props) {
   return (
-    <section aria-labelledby="agenda-titulo" className="mt-4">
+    <section aria-labelledby="agenda-titulo" className={enPanel ? undefined : 'mt-4'}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h3 id="agenda-titulo" className="text-lg font-extrabold tracking-tight">
           {mayuscula(nombreDia(dia))}

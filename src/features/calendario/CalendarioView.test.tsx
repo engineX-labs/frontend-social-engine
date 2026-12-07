@@ -6,7 +6,7 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { validarCalendarioSearch } from '@/app/search'
@@ -112,7 +112,7 @@ describe('CalendarioView (escritorio)', () => {
   it('los filtros ocultan chips y quedan en la URL', async () => {
     const router = montar('/?mes=2026-11')
     await screen.findByRole('button', { name: '19:00 Carrusel, sugerida' })
-    const sugeridas = screen.getByRole('button', { name: /Sugeridas/ })
+    const sugeridas = screen.getByRole('button', { name: /Ideas de Fidel/ })
     expect(sugeridas).toHaveAttribute('aria-pressed', 'true')
     expect(sugeridas).toHaveTextContent('3')
     await userEvent.click(sugeridas)
@@ -120,7 +120,7 @@ describe('CalendarioView (escritorio)', () => {
       expect(screen.queryByRole('button', { name: '19:00 Carrusel, sugerida' })).toBeNull(),
     )
     expect(busqueda(router).ocultar).toEqual(['idea'])
-    expect(screen.getByRole('button', { name: /Sugeridas/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Ideas de Fidel/ })).toHaveAttribute(
       'aria-pressed',
       'false',
     )
@@ -140,21 +140,61 @@ describe('CalendarioView (escritorio)', () => {
     expect(busqueda(router).mes).toBe('2026-11')
   })
 
-  it('el resumen muestra las cifras del mes y abre la mejor publicación', async () => {
+  it('el rendimiento está plegado, muestra las cifras al abrirlo y abre la mejor publicación', async () => {
     const router = montar('/?mes=2026-11')
-    const resumen = await screen.findByRole('region', { name: 'Resumen' })
-    const r = within(resumen)
-    expect(r.getByText('Publicaciones')).toBeInTheDocument()
+    const region = await screen.findByRole('region', { name: 'Rendimiento' })
+    const r = within(region)
+    const toggle = r.getByRole('button', { name: 'Rendimiento' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(r.queryByText('Mediana de alcance')).toBeNull()
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(r.getByText('Mediana de alcance')).toBeInTheDocument()
     expect(r.getByText('Mejor horario')).toBeInTheDocument()
     await userEvent.click(r.getByRole('button', { name: /Tu mejor publicación de noviembre/ }))
     await waitFor(() => expect(busqueda(router).item).toBe('pub-1'))
   })
 
-  it('el banner abre la primera idea', async () => {
+  it('recuerda si el rendimiento quedó abierto', async () => {
+    montar('/?mes=2026-11')
+    const region = await screen.findByRole('region', { name: 'Rendimiento' })
+    await userEvent.click(within(region).getByRole('button', { name: 'Rendimiento' }))
+    cleanup()
+    montar('/?mes=2026-11')
+    const otra = await screen.findByRole('region', { name: 'Rendimiento' })
+    expect(within(otra).getByRole('button', { name: 'Rendimiento' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
+
+  it('«Tu mes» ofrece las dos primeras ideas y abre la primera', async () => {
     const router = montar('/?mes=2026-11')
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver idea' }))
+    const botones = await screen.findAllByRole('button', { name: /^Ver idea:/ })
+    expect(botones).toHaveLength(2)
+    await userEvent.click(botones[0]!)
     await waitFor(() => expect(busqueda(router).item).toBe('idea-1'))
+  })
+
+  it('«Ver todas en el calendario» deja solo las ideas', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver todas en el calendario' }))
+    await waitFor(() => expect(busqueda(router).ocultar).toEqual(['publicada', 'programada']))
+    expect(screen.getByRole('button', { name: /Publicadas/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    expect(screen.getByRole('button', { name: /Ideas de Fidel/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('«Tu mes» lleva el ritmo del mes con una cifra por semana', async () => {
+    montar('/?mes=2026-11')
+    const semanas = await screen.findByRole('list', { name: 'Publicaciones por semana' })
+    expect(within(semanas).getAllByRole('listitem').length).toBeGreaterThanOrEqual(5)
+    expect(screen.getByRole('heading', { name: 'Tu noviembre' })).toBeInTheDocument()
   })
 
   it('"+N más" elige el día y muestra su agenda', async () => {

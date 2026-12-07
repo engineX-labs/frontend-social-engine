@@ -17,3 +17,19 @@ describe('validarCalendarioSearch · ocultar', () => {
     expect(validarCalendarioSearch({}).ocultar).toBeUndefined()
   })
 })
+
+describe('validarCalendarioSearch · programarEn y vista', () => {
+  it('programarEn acepta un día real y descarta el resto', () => {
+    expect(validarCalendarioSearch({ programarEn: '2026-11-20' }).programarEn).toBe('2026-11-20')
+    expect(validarCalendarioSearch({ programarEn: '2026-02-30' }).programarEn).toBeUndefined()
+    expect(validarCalendarioSearch({ programarEn: 'mañana' }).programarEn).toBeUndefined()
+    expect(validarCalendarioSearch({ programarEn: 20261120 }).programarEn).toBeUndefined()
+  })
+
+  it('vista solo acepta «semana»; sin eso es el mes', () => {
+    expect(validarCalendarioSearch({ vista: 'semana' }).vista).toBe('semana')
+    expect(validarCalendarioSearch({ vista: 'mes' }).vista).toBeUndefined()
+    expect(validarCalendarioSearch({ vista: 3 }).vista).toBeUndefined()
+    expect(validarCalendarioSearch({}).vista).toBeUndefined()
+  })
+})
