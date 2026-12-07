@@ -35,6 +35,7 @@ const mes = (programadas: Programada[], publicadas: Publicada[] = []): Calendari
   ...calendarioDelMes('2026-11'),
   publicadas,
   programadas,
+  historias: [], // el mock del mes trae historias; acá se cuentan solo publicadas y programadas
 })
 const cuantas = (datos: CalendarioMes, id: string) =>
   [...agruparPorDia(datos, []).values()].flat().filter((i) => i.id === id).length
