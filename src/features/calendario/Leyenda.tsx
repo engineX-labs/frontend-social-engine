@@ -11,14 +11,14 @@ interface Props {
 }
 
 const FILTROS: { tipo: Tipo; texto: string; muestra: string }[] = [
-  { tipo: 'publicada', texto: 'Publicadas', muestra: 'border-ink bg-ink' },
-  { tipo: 'programada', texto: 'Programadas', muestra: 'border-accent bg-accent-soft' },
-  { tipo: 'idea', texto: 'Ideas de Fidel', muestra: 'fidel-gradiente border-transparent' },
+  { tipo: 'publicada', texto: 'Publicadas', muestra: 'border-line-strong bg-raised' },
+  { tipo: 'programada', texto: 'Programadas', muestra: 'border-ink bg-transparent' },
+  { tipo: 'idea', texto: 'Ideas de Fidel', muestra: 'border-dashed border-accent bg-accent-soft' },
 ]
 
 /**
- * La leyenda de la grilla y, a la vez, sus filtros: cada pastilla lleva la muestra del color con
- * que se dibuja ese tipo de pieza. Apagada queda con la muestra hueca y baja opacidad. Mismo
+ * La leyenda de la grilla y, a la vez, sus filtros: cada pastilla lleva una muestra con el borde y
+ * el relleno del chip de ese tipo de pieza (publicada: borde liso; programada: aro; idea: punteado). Apagada queda con la muestra hueca y baja opacidad. Mismo
  * `aria-pressed` y mismo parámetro `ocultar` que los filtros de antes.
  */
 export function Leyenda({ ocultar, cuentas, conProgramadas = false, onFiltro }: Props) {
@@ -27,7 +27,7 @@ export function Leyenda({ ocultar, cuentas, conProgramadas = false, onFiltro }: 
       <div
         role="group"
         aria-label="Filtrar por tipo"
-        className="-mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 @min-[720px]:overflow-visible"
+        className="-mx-1 -my-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 py-1 @min-[720px]:overflow-visible"
       >
         {FILTROS.filter(({ tipo }) => conProgramadas || tipo !== 'programada').map(
           ({ tipo, texto, muestra }) => {
@@ -39,7 +39,7 @@ export function Leyenda({ ocultar, cuentas, conProgramadas = false, onFiltro }: 
                 aria-pressed={visible}
                 onClick={() => onFiltro(tipo)}
                 className={cn(
-                  'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap select-none @min-[720px]:min-h-8 @min-[720px]:px-2.5',
+                  'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap select-none @min-[720px]:min-h-8 @min-[720px]:px-2.5',
                   'transition-[background-color,opacity,transform] duration-(--dur-fast) ease-brand hover:bg-inset active:scale-[0.97] active:duration-(--dur-press)',
                   !visible && 'opacity-45',
                 )}

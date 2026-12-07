@@ -30,6 +30,7 @@ Arriba de la grilla se apilan 9 controles del mismo peso (CTA, ‹, Hoy, ›, 3 
 - Lo que falló o «no se publicó» va primero en la celda.
 - Día futuro vacío: al pasar el mouse, «Sin publicar» + botón «+» → «Nueva publicación» con ese día (mismo destino que hoy «Programar acá»).
 - Días pasados con fondo un poco más hundido; hoy con número en acento y la celda apenas teñida.
+- Al cambiar los chips, actualizar las muestras de `Leyenda` para que sigan coincidiendo (hoy copian el borde de cada chip actual).
 - Chips: publicada (portada + rendimiento ↑/↓), programada (borde acento, reloj junto a la hora; el texto de estado solo cuando falla), idea (borde punteado con el degradé de Fidel). El ícono de red se oculta por debajo de 1480 px (sigue en `aria-label` y en el detalle).
 
 **Panel «Tu mes»** (componente nuevo `PanelMes`, ≥1080 px a la derecha, 300–340 px):

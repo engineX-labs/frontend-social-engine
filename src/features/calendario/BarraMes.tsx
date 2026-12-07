@@ -18,8 +18,8 @@ interface Props {
 export function BarraMes({ mes, onMes, onHoy, onNueva }: Props) {
   const nombre = nombreMes(mes)
   const corte = nombre.lastIndexOf(' ')
-  const titulo = nombre.slice(0, corte)
-  const anio = nombre.slice(corte + 1)
+  const titulo = corte < 0 ? nombre : nombre.slice(0, corte)
+  const anio = corte < 0 ? '' : nombre.slice(corte + 1)
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
       <div className="flex min-w-0 items-center gap-1">
