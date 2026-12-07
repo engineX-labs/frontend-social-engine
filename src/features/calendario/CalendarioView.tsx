@@ -12,6 +12,8 @@ import { AvisoPrimerSync } from '@/features/registro/AvisoPrimerSync'
 import { Agenda } from './Agenda'
 import { agruparPorDia, programadasDelCalendario, type ItemCalendario, type Tipo } from './agrupar'
 import { BarraMes } from './BarraMes'
+import { desplazarSemana, diasDeSemana, mesesDeSemana, tituloDeSemana } from './semana'
+import { VistaSemana } from './VistaSemana'
 import { Leyenda } from './Leyenda'
 import { Grilla, GrillaEsqueleto, type Rendimientos } from './Grilla'
 import { PanelMes, PanelMesEsqueleto } from './PanelMes'
@@ -55,9 +57,17 @@ export function CalendarioView() {
     return () => clearInterval(t)
   }, [])
   const hoy = claveDia(ahora)
-  const mes = search.mes ?? claveMes(ahora)
+  // Vista Semana: solo con la grilla de escritorio; en pantallas angostas se ignora y queda el mes.
+  const enSemana = escritorio && search.vista === 'semana'
+  const mesElegido = search.mes ?? claveMes(ahora)
+  const diaSemana = search.dia ?? (hoy.startsWith(mesElegido) ? hoy : `${mesElegido}-01`)
+  // En la semana el mes es el del día elegido; si la semana cruza de mes, se pide también el otro.
+  const mes = enSemana ? diaSemana.slice(0, 7) : mesElegido
+  const diasSemana = useMemo(() => diasDeSemana(diaSemana), [diaSemana])
+  const otroMes = (enSemana && mesesDeSemana(diasSemana).find((m) => m !== mes)) || mes
   const ocultar = search.ocultar ?? SIN_OCULTAR
   const { data, error, isPending, isError, refetch } = useCalendario(mes)
+  const { data: dataOtroMes } = useCalendario(otroMes)
   // Publicar y programar: con la bandera apagada (o el backend en 404) el calendario es el de siempre,
   // sin pedir `/api/redes` ni `/api/programadas` y sin mirar `programadas` aunque llegue.
   const { disponible: conPublicar } = usePublicacionDisponible()
@@ -84,6 +94,18 @@ export function CalendarioView() {
     [data, conPublicar],
   )
   const porDia = useMemo(() => (vista ? agruparPorDia(vista, ocultar) : null), [vista, ocultar])
+  const porDiaSemana = useMemo(() => {
+    if (!enSemana || !vista) return null
+    const todo = new Map(agruparPorDia(vista, ocultar))
+    if (otroMes !== mes && dataOtroMes) {
+      const otra = {
+        ...dataOtroMes,
+        programadas: conPublicar ? (dataOtroMes.programadas ?? []) : [],
+      }
+      for (const [dia, lista] of agruparPorDia(otra, ocultar)) todo.set(dia, lista)
+    }
+    return todo
+  }, [enSemana, vista, ocultar, otroMes, mes, dataOtroMes, conPublicar])
   const sinFiltros = useMemo(() => (vista ? agruparPorDia(vista, SIN_OCULTAR) : null), [vista])
   const cantidadProgramadas = vista ? programadasDelCalendario(vista).length : 0
   const rendimientos = useMemo<Rendimientos>(
@@ -112,7 +134,7 @@ export function CalendarioView() {
   const primerConItems = [...(sinFiltros?.keys() ?? [])].sort()[0]
   const diaAgenda = diaExplicito ?? (hoy.startsWith(mes) ? hoy : (primerConItems ?? `${mes}-01`))
   // En escritorio la agenda aparece al elegir un día; en móvil siempre hay un día elegido.
-  const mostrarAgenda = escritorio ? diaExplicito !== null : true
+  const mostrarAgenda = enSemana ? false : escritorio ? diaExplicito !== null : true
 
   // Con «Tu mes» al costado, la agenda del día elegido va arriba de ese panel; si no, debajo de la grilla.
   const agendaEnPanel = lateral && escritorio
@@ -128,6 +150,9 @@ export function CalendarioView() {
   const elegirDia = (dia: string) =>
     ir({ dia: escritorio && dia === diaExplicito ? undefined : dia })
   const cambiarMes = (m: string) => ir({ mes: m, dia: undefined, item: undefined })
+  const irASemana = (dia: string) =>
+    ir({ vista: 'semana', dia, mes: dia.slice(0, 7), item: undefined })
+  const pasarSemana = (delta: -1 | 1) => irASemana(desplazarSemana(diaSemana, delta))
 
   // Móvil: deslizar a los lados cambia de mes (los botones siguen siendo la vía con teclado).
   // Si hubo arrastre, el click que suelta el dedo sobre un día no lo elige.
@@ -166,6 +191,7 @@ export function CalendarioView() {
       onReintentarBorradores={() => void borradoresQ.refetch()}
       onItem={(id) => ir({ item: id })}
       onSoloIdeas={() => ir({ ocultar: ['publicada', 'programada'] })}
+      onVerSemana={escritorio ? () => irASemana(hoy) : undefined}
       onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
       onElegirDia={programarBorrador}
       agenda={agendaEnPanel && diaExplicito !== null ? agenda : undefined}
@@ -196,6 +222,15 @@ export function CalendarioView() {
           onMes={cambiarMes}
           onHoy={() => ir({ mes: undefined, dia: hoy, item: undefined })}
           onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
+          vista={enSemana ? 'semana' : 'mes'}
+          onVista={
+            escritorio
+              ? (v) => (v === 'semana' ? irASemana(diaSemana) : ir({ vista: undefined }))
+              : undefined
+          }
+          semana={
+            enSemana ? { titulo: tituloDeSemana(diasSemana), onPaso: pasarSemana } : undefined
+          }
         />
         <Leyenda
           ocultar={ocultar}
@@ -232,45 +267,55 @@ export function CalendarioView() {
                   : 'Este mes todavía no tiene publicaciones ni ideas.'}
               </p>
             )}
-            <motion.div
-              key={mes}
-              initial={{ opacity: 0, x: direccion * 28 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-              drag={escritorio ? false : 'x'}
-              dragDirectionLock
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.18}
-              dragSnapToOrigin
-              onDragStart={() => {
-                arrastrando.current = true
-              }}
-              onDragEnd={alSoltar}
-              onPointerDownCapture={() => {
-                arrastrando.current = false
-              }}
-              onClickCapture={(e) => {
-                if (!arrastrando.current) return
-                e.stopPropagation()
-                e.preventDefault()
-              }}
-              className={cn('touch-pan-y', lateral && escritorio && 'flex flex-1 flex-col')}
-            >
-              <Grilla
-                mes={mes}
+            {enSemana && porDiaSemana ? (
+              <VistaSemana
+                dias={diasSemana}
                 hoy={hoy}
-                seleccionado={mostrarAgenda ? diaAgenda : null}
-                porDia={porDia}
-                rendimientos={rendimientos}
-                escritorio={escritorio}
-                llena={lateral}
-                onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
-                onSoltar={conPublicar ? programarBorrador : undefined}
-                onDia={elegirDia}
-                onMas={(dia) => ir({ dia })}
+                porDia={porDiaSemana}
                 onItem={abrir}
+                onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
               />
-            </motion.div>
+            ) : (
+              <motion.div
+                key={mes}
+                initial={{ opacity: 0, x: direccion * 28 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                drag={escritorio ? false : 'x'}
+                dragDirectionLock
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.18}
+                dragSnapToOrigin
+                onDragStart={() => {
+                  arrastrando.current = true
+                }}
+                onDragEnd={alSoltar}
+                onPointerDownCapture={() => {
+                  arrastrando.current = false
+                }}
+                onClickCapture={(e) => {
+                  if (!arrastrando.current) return
+                  e.stopPropagation()
+                  e.preventDefault()
+                }}
+                className={cn('touch-pan-y', lateral && escritorio && 'flex flex-1 flex-col')}
+              >
+                <Grilla
+                  mes={mes}
+                  hoy={hoy}
+                  seleccionado={mostrarAgenda ? diaAgenda : null}
+                  porDia={porDia}
+                  rendimientos={rendimientos}
+                  escritorio={escritorio}
+                  llena={lateral}
+                  onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
+                  onSoltar={conPublicar ? programarBorrador : undefined}
+                  onDia={elegirDia}
+                  onMas={(dia) => ir({ dia })}
+                  onItem={abrir}
+                />
+              </motion.div>
+            )}
             {!agendaEnPanel && agenda}
           </>
         )}

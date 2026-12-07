@@ -687,3 +687,81 @@ describe('Llevar un borrador sin fecha a un día', () => {
     expect(screen.queryByLabelText('Fecha')).toBeNull()
   })
 })
+
+describe('Vista Semana', () => {
+  beforeEach(() => prender())
+
+  it('el selector pasa de Mes a Semana y vuelve, y la semana sigue al día elegido', async () => {
+    await mezclarEstados()
+    const router = montar('/?mes=2026-11&dia=2026-11-19')
+    await screen.findByRole('list', { name: 'Días del mes' })
+    await userEvent.click(screen.getByRole('button', { name: 'Semana' }))
+    await waitFor(() => expect(busqueda(router).vista).toBe('semana'))
+    expect(await screen.findByRole('heading', { name: /16–22 de noviembre/ })).toBeInTheDocument()
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    expect(within(semana).getAllByRole('listitem')).toHaveLength(7)
+    expect(
+      await within(semana).findByRole('button', {
+        name: '20:00 Carrusel en Instagram, publicando',
+      }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mes' }))
+    await waitFor(() => expect(busqueda(router).vista).toBeUndefined())
+    expect(await screen.findByRole('list', { name: 'Días del mes' })).toBeInTheDocument()
+  })
+
+  it('‹ › mueven de a una semana y llevan el mes y el día con ellos', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    await screen.findByRole('heading', { name: /16–22 de noviembre/ })
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    expect(await screen.findByRole('heading', { name: /23–29 de noviembre/ })).toBeInTheDocument()
+    expect(busqueda(router).dia).toBe('2026-11-26')
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    // Una semana que cruza de mes trae los dos meses.
+    expect(await screen.findByRole('heading', { name: /30 nov – 6 dic/ })).toBeInTheDocument()
+    expect(busqueda(router).dia).toBe('2026-12-03')
+    expect(busqueda(router).mes).toBe('2026-12')
+    expect(
+      within(screen.getByRole('list', { name: 'Semana' })).getAllByRole('listitem'),
+    ).toHaveLength(7)
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    expect(await screen.findByRole('heading', { name: /23–29 de noviembre/ })).toBeInTheDocument()
+  })
+
+  it('«+ Programar» está desde hoy; un día pasado no lo tiene', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    await screen.findByRole('list', { name: 'Semana' })
+    expect(
+      screen.queryByRole('button', { name: /Programar una publicación el martes 17 de noviembre/ }),
+    ).toBeNull()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Programar una publicación el jueves 19 de noviembre' }),
+    )
+    await waitFor(() => expect(busqueda(router).nueva).toBe(true))
+    expect(busqueda(router).dia).toBe('2026-11-19')
+  })
+
+  it('«Ver semana» de «Próximas» abre la semana de hoy', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver semana' }))
+    await waitFor(() => expect(busqueda(router).vista).toBe('semana'))
+    expect(busqueda(router).dia).toBe('2026-11-18')
+  })
+
+  it('en pantalla angosta se ignora y queda el mes', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      onchange: null,
+      dispatchEvent: () => false,
+    }))
+    montar('/?mes=2026-11&vista=semana')
+    await screen.findByRole('heading', { name: /Noviembre/ })
+    expect(screen.queryByRole('list', { name: 'Semana' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Vista del calendario' })).toBeNull()
+  })
+})

@@ -8,6 +8,11 @@ interface Props {
   onHoy: () => void
   /** Abre «Nueva publicación». Solo con publicar y programar prendido. */
   onNueva?: () => void
+  /** Con `onVista` se dibuja el selector «Mes | Semana» (el llamador lo pasa solo en pantallas anchas). */
+  vista?: 'mes' | 'semana'
+  onVista?: (vista: 'mes' | 'semana') => void
+  /** En la vista Semana: el rango en lugar del mes, y ‹ › mueven de a una semana. */
+  semana?: { titulo: string; onPaso: (delta: -1 | 1) => void }
 }
 
 /**
@@ -15,8 +20,8 @@ interface Props {
  * derecha qué hacés («Nueva publicación», siempre en la misma esquina). Los filtros viven en la
  * `Leyenda`, pegada a la grilla.
  */
-export function BarraMes({ mes, onMes, onHoy, onNueva }: Props) {
-  const nombre = nombreMes(mes)
+export function BarraMes({ mes, onMes, onHoy, onNueva, vista = 'mes', onVista, semana }: Props) {
+  const nombre = semana ? semana.titulo : nombreMes(mes)
   const corte = nombre.lastIndexOf(' ')
   const titulo = corte < 0 ? nombre : nombre.slice(0, corte)
   const anio = corte < 0 ? '' : nombre.slice(corte + 1)
@@ -26,16 +31,20 @@ export function BarraMes({ mes, onMes, onHoy, onNueva }: Props) {
         <Boton
           tamano="icono"
           variante="fantasma"
-          aria-label={`Mes anterior, ${nombreMes(desplazarMes(mes, -1))}`}
-          onClick={() => onMes(desplazarMes(mes, -1))}
+          aria-label={
+            semana ? 'Semana anterior' : `Mes anterior, ${nombreMes(desplazarMes(mes, -1))}`
+          }
+          onClick={() => (semana ? semana.onPaso(-1) : onMes(desplazarMes(mes, -1)))}
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </Boton>
         <Boton
           tamano="icono"
           variante="fantasma"
-          aria-label={`Mes siguiente, ${nombreMes(desplazarMes(mes, 1))}`}
-          onClick={() => onMes(desplazarMes(mes, 1))}
+          aria-label={
+            semana ? 'Semana siguiente' : `Mes siguiente, ${nombreMes(desplazarMes(mes, 1))}`
+          }
+          onClick={() => (semana ? semana.onPaso(1) : onMes(desplazarMes(mes, 1)))}
         >
           <ChevronRight className="size-4" aria-hidden="true" />
         </Boton>
@@ -47,22 +56,40 @@ export function BarraMes({ mes, onMes, onHoy, onNueva }: Props) {
         </h2>
         <Boton onClick={onHoy}>Hoy</Boton>
       </div>
-      {onNueva && (
-        <Boton
-          variante="primario"
-          onClick={onNueva}
-          aria-label="Nueva publicación"
-          className="ml-auto"
-        >
-          <Plus className="size-4" strokeWidth={2.5} aria-hidden="true" />
-          <span aria-hidden="true" className="@max-[559px]:hidden">
-            Nueva publicación
-          </span>
-          <span aria-hidden="true" className="@min-[560px]:hidden">
-            Nueva
-          </span>
-        </Boton>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {onVista && (
+          <div
+            role="group"
+            aria-label="Vista del calendario"
+            className="flex rounded-lg border border-line-strong p-0.5"
+          >
+            {(['mes', 'semana'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={vista === v}
+                onClick={() => onVista(v)}
+                className={`min-h-8 rounded-md px-3 text-sm font-bold transition-colors duration-(--dur-fast) ${
+                  vista === v ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {v === 'mes' ? 'Mes' : 'Semana'}
+              </button>
+            ))}
+          </div>
+        )}
+        {onNueva && (
+          <Boton variante="primario" onClick={onNueva} aria-label="Nueva publicación">
+            <Plus className="size-4" strokeWidth={2.5} aria-hidden="true" />
+            <span aria-hidden="true" className="@max-[559px]:hidden">
+              Nueva publicación
+            </span>
+            <span aria-hidden="true" className="@min-[560px]:hidden">
+              Nueva
+            </span>
+          </Boton>
+        )}
+      </div>
     </div>
   )
 }
