@@ -86,7 +86,7 @@ describe('CalendarioView (escritorio)', () => {
   it('los filtros ocultan chips y quedan en la URL', async () => {
     const router = montar('/?mes=2026-11')
     await screen.findByRole('button', { name: '19:00 Carrusel, sugerida' })
-    const sugeridas = screen.getByRole('button', { name: /Sugeridas/ })
+    const sugeridas = screen.getByRole('button', { name: /Ideas de Fidel/ })
     expect(sugeridas).toHaveAttribute('aria-pressed', 'true')
     expect(sugeridas).toHaveTextContent('3')
     await userEvent.click(sugeridas)
@@ -94,7 +94,7 @@ describe('CalendarioView (escritorio)', () => {
       expect(screen.queryByRole('button', { name: '19:00 Carrusel, sugerida' })).toBeNull(),
     )
     expect(busqueda(router).ocultar).toEqual(['idea'])
-    expect(screen.getByRole('button', { name: /Sugeridas/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Ideas de Fidel/ })).toHaveAttribute(
       'aria-pressed',
       'false',
     )

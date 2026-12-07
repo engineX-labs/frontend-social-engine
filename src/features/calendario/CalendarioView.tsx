@@ -12,6 +12,7 @@ import { AvisoPrimerSync } from '@/features/registro/AvisoPrimerSync'
 import { Agenda } from './Agenda'
 import { agruparPorDia, programadasDelCalendario, type ItemCalendario, type Tipo } from './agrupar'
 import { BarraMes } from './BarraMes'
+import { Leyenda } from './Leyenda'
 import { Grilla, GrillaEsqueleto, type Rendimientos } from './Grilla'
 import { Resumen, ResumenEsqueleto } from './Resumen'
 import { SinFecha } from './SinFecha'
@@ -120,6 +121,11 @@ export function CalendarioView() {
       <h1 className="sr-only">Calendario</h1>
       <BarraMes
         mes={mes}
+        onMes={cambiarMes}
+        onHoy={() => ir({ mes: undefined, dia: hoy, item: undefined })}
+        onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
+      />
+      <Leyenda
         ocultar={ocultar}
         cuentas={
           data
@@ -131,10 +137,7 @@ export function CalendarioView() {
             : null
         }
         conProgramadas={conPublicar}
-        onMes={cambiarMes}
-        onHoy={() => ir({ mes: undefined, dia: hoy, item: undefined })}
         onFiltro={alternar}
-        onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
       />
       <AvisoPrimerSync />
       {isPending && (
