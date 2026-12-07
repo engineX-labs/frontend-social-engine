@@ -24,6 +24,18 @@ export interface Publicada {
   analisis: string
 }
 
+/** Historia de Instagram ya publicada: marca en el calendario, sin métricas ni detalle propio. */
+export interface Historia {
+  tipo: 'historia'
+  id: string
+  red: 'instagram'
+  /** ISO 8601 en UTC. */
+  fecha: string
+  portadaUrl: string | null
+  /** Enlace a la historia en Instagram, si lo hay. */
+  url: string | null
+}
+
 export interface Idea {
   tipo: 'idea'
   id: string
@@ -128,6 +140,8 @@ export interface CalendarioMes {
   publicadas: Publicada[]
   /** Piezas guardadas desde la app. Con la publicación apagada en el backend no llega o llega vacío. */
   programadas?: Programada[]
+  /** Historias de Instagram del mes: aparte de `publicadas` para no mezclarlas con las métricas. */
+  historias?: Historia[]
   ideas: Idea[]
   resumen: ResumenMetricas
 }
