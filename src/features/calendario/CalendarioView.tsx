@@ -237,7 +237,7 @@ export function CalendarioView() {
           cuentas={
             data
               ? {
-                  publicada: data.publicadas.length,
+                  publicada: data.publicadas.length + (data.historias?.length ?? 0),
                   idea: data.ideas.length,
                   programada: cantidadProgramadas,
                 }
@@ -260,7 +260,11 @@ export function CalendarioView() {
         )}
         {hayDatos && (
           <>
-            {data.publicadas.length + data.ideas.length + cantidadProgramadas === 0 && (
+            {data.publicadas.length +
+              (data.historias?.length ?? 0) +
+              data.ideas.length +
+              cantidadProgramadas ===
+              0 && (
               <p className="rounded-xl bg-inset/60 px-4 py-3 text-sm text-muted">
                 {conPublicar
                   ? 'Este mes todavía no tiene publicaciones, piezas programadas ni ideas.'

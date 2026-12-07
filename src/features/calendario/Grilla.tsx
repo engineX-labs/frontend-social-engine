@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { nombreDia, resumenDia, type ItemCalendario } from './agrupar'
 import { chipsQueEntran, conFallosPrimero } from './capacidad'
 import { ChipProgramada } from './ChipProgramada'
+import { ChipHistoria } from './Historias'
 import { TIPO_ARRASTRE } from './panelMes'
 import { IndicadorRendimiento } from './Rendimiento'
 
@@ -226,6 +227,8 @@ export function Grilla({
                   </div>
                   {ordenados.slice(0, caben).map((it, i) => {
                     const retraso = Math.min(indice, 34) * 12 + i * 30
+                    if (it.tipo === 'historia')
+                      return <ChipHistoria key={it.id} historia={it} retraso={retraso} />
                     return it.tipo === 'programada' ? (
                       <ChipProgramada
                         key={it.id}
@@ -335,6 +338,7 @@ function Puntos({ items, rendimientos }: { items: ItemCalendario[]; rendimientos
               'size-1.5 rounded-full',
               it.tipo === 'publicada' && COLOR_PUNTO[rendimientos.get(it.id)?.clase ?? 'normal'],
               it.tipo === 'idea' && 'fidel-gradiente',
+              it.tipo === 'historia' && 'bg-line-strong',
               it.tipo === 'programada' &&
                 cn(
                   'border bg-transparent',

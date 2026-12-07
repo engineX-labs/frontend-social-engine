@@ -9,6 +9,7 @@ import { NOMBRE_RED } from '@/lib/redes'
 import { cn } from '@/lib/utils'
 import { nombreDia, type ItemCalendario } from './agrupar'
 import { ESTADO, textoDeEstado } from './estado'
+import { ChipHistoria } from './Historias'
 import { TIPO_ARRASTRE } from './panelMes'
 
 const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']
@@ -113,6 +114,8 @@ export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar, onSoltar }
 }
 
 function TarjetaSemana({ item, onClick }: { item: ItemCalendario; onClick: () => void }) {
+  // Una historia no tiene detalle: se muestra como en la grilla.
+  if (item.tipo === 'historia') return <ChipHistoria historia={item} retraso={0} />
   if (item.tipo === 'programada') {
     const situacion = situacionDe(item)
     const { texto, Icono, color, gira, borde } = ESTADO[situacion]
