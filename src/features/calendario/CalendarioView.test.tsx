@@ -56,6 +56,32 @@ describe('CalendarioView (escritorio)', () => {
     expect(screen.getByText(/Fidel te sugiere 3 ideas/)).toBeInTheDocument()
   })
 
+  it('un mes con solo historias no muestra el aviso de mes vacío', async () => {
+    const base = calendarioDelMes('2026-11')
+    server.use(
+      http.get('*/api/calendario', () =>
+        HttpResponse.json({
+          ...base,
+          publicadas: [],
+          ideas: [],
+          historias: [
+            {
+              tipo: 'historia',
+              id: 'h1',
+              red: 'instagram',
+              fecha: '2026-11-10T15:00:00Z',
+              portadaUrl: null,
+              url: null,
+            },
+          ],
+        }),
+      ),
+    )
+    montar('/?mes=2026-11')
+    expect(await screen.findByRole('group', { name: /Historia en Instagram/ })).toBeInTheDocument()
+    expect(screen.queryByText(/todavía no tiene publicaciones/)).toBeNull()
+  })
+
   it('navega entre meses y escribe el mes en la URL', async () => {
     const router = montar('/?mes=2026-11')
     await screen.findByRole('heading', { name: 'Noviembre 2026' })
