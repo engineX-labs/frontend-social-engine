@@ -159,10 +159,12 @@ describe('Calendario con piezas programadas (escritorio)', () => {
     expect(screen.getAllByText('TikTok').length).toBeGreaterThan(0)
   })
 
-  it('el resumen del mes no cuenta las piezas programadas', async () => {
+  it('el rendimiento del mes no cuenta las piezas programadas', async () => {
     const cifras = async () => {
-      const resumen = await screen.findByRole('region', { name: 'Resumen' })
-      return [...resumen.querySelectorAll('.sr-only')].map((n) => n.textContent)
+      const region = await screen.findByRole('region', { name: 'Rendimiento' })
+      const toggle = within(region).getByRole('button', { name: 'Rendimiento' })
+      if (toggle.getAttribute('aria-expanded') === 'false') await userEvent.click(toggle)
+      return [...region.querySelectorAll('.sr-only')].map((n) => n.textContent)
     }
     montar('/?mes=2026-11')
     await screen.findByRole('button', { name: '19:00 Video en TikTok, programada' })
@@ -251,15 +253,12 @@ describe('Calendario con piezas programadas (escritorio)', () => {
 describe('Borradores sin fecha', () => {
   beforeEach(() => prender())
 
-  it('es una fila plegada con su conteo, que se abre y deja abrir cada borrador', async () => {
+  it('es un bloque de «Tu mes» con su conteo y deja abrir cada borrador', async () => {
     const router = montar('/?mes=2026-11')
     const region = await screen.findByRole('region', { name: 'Borradores sin fecha' })
-    const boton = within(region).getByRole('button', { name: /Borradores sin fecha/ })
-    expect(boton).toHaveAttribute('aria-expanded', 'false')
-    expect(boton).toHaveTextContent('1')
-    expect(within(region).queryByRole('list')).toBeNull()
-    await userEvent.click(boton)
-    expect(boton).toHaveAttribute('aria-expanded', 'true')
+    expect(within(region).getByRole('heading', { name: /Borradores sin fecha/ })).toHaveTextContent(
+      '1',
+    )
     const tarjeta = within(region).getByRole('button', { name: 'Reel en Instagram, borrador' })
     expect(within(tarjeta).getByText(/Idea de reel/)).toBeInTheDocument()
     // No tiene hora: no es de ningún día.
@@ -267,13 +266,14 @@ describe('Borradores sin fecha', () => {
     await userEvent.click(tarjeta)
     await waitFor(() => expect(busqueda(router).item).toBe('prog-1'))
     expect(busqueda(router).dia).toBeUndefined()
+    expect(busqueda(router).programarEn).toBeUndefined()
   })
 
   it('con varios borradores cuenta todos y no depende del mes', async () => {
     await crearProgramada({ redId: 'red-tt', accion: 'borrador', tipo: 'video', medios: [] })
     montar('/?mes=2027-03')
     const region = await screen.findByRole('region', { name: 'Borradores sin fecha' })
-    expect(within(region).getByRole('button', { name: /Borradores sin fecha/ })).toHaveTextContent(
+    expect(within(region).getByRole('heading', { name: /Borradores sin fecha/ })).toHaveTextContent(
       '2',
     )
   })
@@ -429,5 +429,52 @@ describe('Detalle de una pieza guardada', () => {
     expect(dialogo).toContainElement(texto)
     expect(within(dialogo).queryByText(/No encontramos este elemento/)).not.toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Noviembre 2026' })).toBeInTheDocument()
+  })
+})
+
+describe('«Tu mes» con piezas programadas', () => {
+  beforeEach(() => prender())
+
+  it('lo que falló va primero y «Revisar» abre la más próxima', async () => {
+    await mezclarEstados()
+    const router = montar('/?mes=2026-11')
+    // Fallos del mes: prog-5 («No se publicó», 13/11) y la rechazada del 24/11; «Confirmando…» no cuenta.
+    const bloque = await screen.findByRole('region', { name: '2 piezas no se publicaron' })
+    expect(within(bloque).getAllByRole('listitem')).toHaveLength(2)
+    await userEvent.click(within(bloque).getByRole('button', { name: 'Revisar' }))
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-5'))
+  })
+
+  it('con un solo fallo lo dice en singular', async () => {
+    montar('/?mes=2026-11')
+    expect(await screen.findByRole('region', { name: '1 pieza no se publicó' })).toBeInTheDocument()
+  })
+
+  it('con publicar apagado no hay bloque de fallos ni de próximas', async () => {
+    vi.unstubAllEnvs()
+    montar('/?mes=2026-11')
+    await screen.findByRole('region', { name: 'Sugerencia de Fidel' })
+    expect(screen.queryByRole('region', { name: /no se publicó|no se publicaron/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Próximas' })).toBeNull()
+  })
+
+  it('«Próximas» lista las programadas desde hoy, la más cercana primero, y abre cada una', async () => {
+    const router = montar('/?mes=2026-11')
+    const bloque = await screen.findByRole('region', { name: 'Próximas' })
+    const filas = within(bloque).getAllByRole('listitem')
+    expect(filas).toHaveLength(2)
+    expect(filas[0]).toHaveTextContent('Carrusel')
+    expect(filas[0]).toHaveTextContent('jue 19')
+    expect(filas[1]).toHaveTextContent('Video')
+    await userEvent.click(within(filas[1]!).getByRole('button'))
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-3'))
+  })
+
+  it('una programada que ya está publicándose no es «próxima»', async () => {
+    await mezclarEstados()
+    montar('/?mes=2026-11')
+    const bloque = await screen.findByRole('region', { name: 'Próximas' })
+    expect(within(bloque).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(bloque).getByRole('listitem')).toHaveTextContent('Video')
   })
 })

@@ -14,27 +14,37 @@ import { agruparPorDia, programadasDelCalendario, type ItemCalendario, type Tipo
 import { BarraMes } from './BarraMes'
 import { Leyenda } from './Leyenda'
 import { Grilla, GrillaEsqueleto, type Rendimientos } from './Grilla'
-import { Resumen, ResumenEsqueleto } from './Resumen'
-import { SinFecha } from './SinFecha'
-import { TarjetaFidel } from './TarjetaFidel'
+import { PanelMes, PanelMesEsqueleto } from './PanelMes'
 import { useSeguimientoDePublicacion } from '@/features/publicar/useSeguimientoDePublicacion'
 import { useAncho } from '@/lib/useAncho'
-import { useEsEscritorio } from '@/lib/useMedia'
+import { useEsEscritorio, useMedia } from '@/lib/useMedia'
+import { cn } from '@/lib/utils'
 
 const ruta = getRouteApi('/')
 const SIN_OCULTAR: readonly Tipo[] = []
-/** Desde este ancho del calendario la grilla muestra chips; por debajo, puntos y agenda. */
+/** Desde este ancho de la columna del calendario la grilla muestra chips; por debajo, puntos y agenda. */
 const ANCHO_GRILLA = 720
+/** Desde este ancho de todo el calendario «Tu mes» va a la derecha de la grilla; por debajo, abajo. */
+const ANCHO_LATERAL = 1060
 
 /** Calendario mensual. Todo el estado (mes, día, ítem abierto, filtros) vive en la URL. */
 export function CalendarioView() {
   const search = ruta.useSearch()
   const navigate = ruta.useNavigate()
-  // La grilla con chips necesita ancho: depende del espacio que deja la barra de Fidel,
+  // La grilla con chips necesita ancho: depende del espacio que deja la barra de Fidel y «Tu mes»,
   // no solo de la pantalla.
   const seccion = useRef<HTMLElement>(null)
-  const ancho = useAncho(seccion)
-  const escritorio = useEsEscritorio() && (ancho === null || ancho >= ANCHO_GRILLA)
+  const columna = useRef<HTMLDivElement>(null)
+  const anchoSeccion = useAncho(seccion)
+  const anchoColumna = useAncho(columna)
+  const lateral =
+    useMedia('(min-width: 1080px)') && (anchoSeccion === null || anchoSeccion >= ANCHO_LATERAL)
+  const escritorio =
+    useEsEscritorio() && (lateral || anchoColumna === null || anchoColumna >= ANCHO_GRILLA)
+  // En ≥1440px el detalle de una pieza (o «Nueva publicación») ocupa el lugar de «Tu mes».
+  const detalleAbierto = Boolean(search.item || search.nueva)
+  const muyAncho = useMedia('(min-width: 1440px)', false)
+  const ocultarPanel = lateral && detalleAbierto && muyAncho
 
   const [ahora, setAhora] = useState(() => new Date())
   useEffect(() => {
@@ -54,7 +64,14 @@ export function CalendarioView() {
   const borradoresQ = useBorradoresSinFecha(conPublicar)
 
   const ir = (cambio: Partial<CalendarioSearch>) =>
-    void navigate({ search: (prev) => ({ ...prev, ...cambio }) })
+    void navigate({
+      // Abrir otra pieza nunca arrastra el día al que se había llevado un borrador.
+      search: (prev) => ({
+        ...prev,
+        ...('item' in cambio && !('programarEn' in cambio) ? { programarEn: undefined } : {}),
+        ...cambio,
+      }),
+    })
   // Refresca mientras haya piezas por resolverse y avisa cuando una se publicó o falló.
   useSeguimientoDePublicacion({
     datos: data,
@@ -97,6 +114,12 @@ export function CalendarioView() {
   // En escritorio la agenda aparece al elegir un día; en móvil siempre hay un día elegido.
   const mostrarAgenda = escritorio ? diaExplicito !== null : true
 
+  // Con «Tu mes» al costado, la agenda del día elegido va arriba de ese panel; si no, debajo de la grilla.
+  const agendaEnPanel = lateral && escritorio
+  const programarBorrador = (id: string, dia: string) => {
+    if (dia < hoy) return
+    ir({ item: id, programarEn: dia, mes: claveMes(dia), dia })
+  }
   const alternar = (tipo: Tipo) => {
     const sig = ocultar.includes(tipo) ? ocultar.filter((t) => t !== tipo) : [...ocultar, tipo]
     ir({ ocultar: sig.length ? sig : undefined })
@@ -116,112 +139,144 @@ export function CalendarioView() {
     else if (offset.x > 60 || velocity.x > 500) cambiarMes(desplazarMes(mes, -1))
   }
 
+  const hayDatos = data && vista && porDia && sinFiltros
+  const agenda =
+    hayDatos && mostrarAgenda ? (
+      <Agenda
+        dia={diaAgenda}
+        hoy={hoy}
+        items={porDia.get(diaAgenda) ?? []}
+        rendimientos={rendimientos}
+        conRed={conPublicar}
+        enPanel={agendaEnPanel}
+        ocultas={(sinFiltros.get(diaAgenda)?.length ?? 0) - (porDia.get(diaAgenda)?.length ?? 0)}
+        onItem={(it) => ir({ item: it.id })}
+        onProgramar={conPublicar ? () => ir({ nueva: true, dia: diaAgenda }) : undefined}
+      />
+    ) : null
+  const panel = hayDatos ? (
+    <PanelMes
+      datos={vista}
+      mes={mes}
+      hoy={hoy}
+      lateral={lateral}
+      conPublicar={conPublicar}
+      borradores={conPublicar && !ocultar.includes('programada') ? (borradoresQ.data ?? []) : null}
+      borradoresError={borradoresQ.isError}
+      onReintentarBorradores={() => void borradoresQ.refetch()}
+      onItem={(id) => ir({ item: id })}
+      onSoloIdeas={() => ir({ ocultar: ['publicada', 'programada'] })}
+      onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
+      onElegirDia={programarBorrador}
+      agenda={agendaEnPanel && diaExplicito !== null ? agenda : undefined}
+    />
+  ) : isPending ? (
+    <PanelMesEsqueleto />
+  ) : null
+
   return (
-    <section ref={seccion} aria-label="Calendario" className="@container flex flex-col gap-4">
-      <h1 className="sr-only">Calendario</h1>
-      <BarraMes
-        mes={mes}
-        onMes={cambiarMes}
-        onHoy={() => ir({ mes: undefined, dia: hoy, item: undefined })}
-        onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
-      />
-      <Leyenda
-        ocultar={ocultar}
-        cuentas={
-          data
-            ? {
-                publicada: data.publicadas.length,
-                idea: data.ideas.length,
-                programada: cantidadProgramadas,
-              }
-            : null
-        }
-        conProgramadas={conPublicar}
-        onFiltro={alternar}
-      />
-      <AvisoPrimerSync />
-      {isPending && (
-        <div role="status" aria-label="Cargando el mes" className="flex flex-col gap-4">
-          <ResumenEsqueleto />
-          <GrillaEsqueleto escritorio={escritorio} />
-        </div>
+    <section
+      ref={seccion}
+      aria-label="Calendario"
+      className={cn(
+        'flex gap-5',
+        lateral ? 'h-[calc(100dvh-var(--alto-cabecera)-4.25rem)] min-h-[34rem]' : 'flex-col gap-4',
       )}
-      {isError && (
-        <EstadoError
-          mensaje={mensajeDeApi(error, 'No pudimos cargar el calendario.')}
-          onReintentar={esErrorDeAcceso(error) ? undefined : () => void refetch()}
+    >
+      <div
+        ref={columna}
+        className={cn(
+          '@container flex min-w-0 flex-1 flex-col',
+          lateral ? 'gap-3 overflow-y-auto' : 'gap-4',
+        )}
+      >
+        <h1 className="sr-only">Calendario</h1>
+        <BarraMes
+          mes={mes}
+          onMes={cambiarMes}
+          onHoy={() => ir({ mes: undefined, dia: hoy, item: undefined })}
+          onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
         />
-      )}
-      {data && porDia && sinFiltros && (
-        <>
-          <Resumen datos={data} onItem={(id) => ir({ item: id })} />
-          <TarjetaFidel ideas={data.ideas} onVer={(id) => ir({ item: id })} />
-          {data.publicadas.length + data.ideas.length + cantidadProgramadas === 0 && (
-            <p className="rounded-xl bg-inset/60 px-4 py-3 text-sm text-muted">
-              {conPublicar
-                ? 'Este mes todavía no tiene publicaciones, piezas programadas ni ideas.'
-                : 'Este mes todavía no tiene publicaciones ni ideas.'}
-            </p>
-          )}
-          {conPublicar && !ocultar.includes('programada') && (
-            <SinFecha
-              borradores={borradoresQ.data ?? []}
-              error={borradoresQ.isError}
-              onReintentar={() => void borradoresQ.refetch()}
-              onAbrir={(id) => ir({ item: id })}
-            />
-          )}
-          <motion.div
-            key={mes}
-            initial={{ opacity: 0, x: direccion * 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-            drag={escritorio ? false : 'x'}
-            dragDirectionLock
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.18}
-            dragSnapToOrigin
-            onDragStart={() => {
-              arrastrando.current = true
-            }}
-            onDragEnd={alSoltar}
-            onPointerDownCapture={() => {
-              arrastrando.current = false
-            }}
-            onClickCapture={(e) => {
-              if (!arrastrando.current) return
-              e.stopPropagation()
-              e.preventDefault()
-            }}
-            className="touch-pan-y"
-          >
-            <Grilla
-              mes={mes}
-              hoy={hoy}
-              seleccionado={mostrarAgenda ? diaAgenda : null}
-              porDia={porDia}
-              rendimientos={rendimientos}
-              escritorio={escritorio}
-              onDia={elegirDia}
-              onMas={(dia) => ir({ dia })}
-              onItem={abrir}
-            />
-          </motion.div>
-          {mostrarAgenda && (
-            <Agenda
-              dia={diaAgenda}
-              hoy={hoy}
-              items={porDia.get(diaAgenda) ?? []}
-              rendimientos={rendimientos}
-              conRed={conPublicar}
-              ocultas={
-                (sinFiltros.get(diaAgenda)?.length ?? 0) - (porDia.get(diaAgenda)?.length ?? 0)
-              }
-              onItem={(it) => ir({ item: it.id })}
-              onProgramar={conPublicar ? () => ir({ nueva: true, dia: diaAgenda }) : undefined}
-            />
-          )}
-        </>
+        <Leyenda
+          ocultar={ocultar}
+          cuentas={
+            data
+              ? {
+                  publicada: data.publicadas.length,
+                  idea: data.ideas.length,
+                  programada: cantidadProgramadas,
+                }
+              : null
+          }
+          conProgramadas={conPublicar}
+          onFiltro={alternar}
+        />
+        <AvisoPrimerSync />
+        {isPending && (
+          <div role="status" aria-label="Cargando el mes" className="flex flex-col gap-4">
+            <GrillaEsqueleto escritorio={escritorio} />
+          </div>
+        )}
+        {isError && (
+          <EstadoError
+            mensaje={mensajeDeApi(error, 'No pudimos cargar el calendario.')}
+            onReintentar={esErrorDeAcceso(error) ? undefined : () => void refetch()}
+          />
+        )}
+        {hayDatos && (
+          <>
+            {data.publicadas.length + data.ideas.length + cantidadProgramadas === 0 && (
+              <p className="rounded-xl bg-inset/60 px-4 py-3 text-sm text-muted">
+                {conPublicar
+                  ? 'Este mes todavía no tiene publicaciones, piezas programadas ni ideas.'
+                  : 'Este mes todavía no tiene publicaciones ni ideas.'}
+              </p>
+            )}
+            <motion.div
+              key={mes}
+              initial={{ opacity: 0, x: direccion * 28 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              drag={escritorio ? false : 'x'}
+              dragDirectionLock
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.18}
+              dragSnapToOrigin
+              onDragStart={() => {
+                arrastrando.current = true
+              }}
+              onDragEnd={alSoltar}
+              onPointerDownCapture={() => {
+                arrastrando.current = false
+              }}
+              onClickCapture={(e) => {
+                if (!arrastrando.current) return
+                e.stopPropagation()
+                e.preventDefault()
+              }}
+              className="touch-pan-y"
+            >
+              <Grilla
+                mes={mes}
+                hoy={hoy}
+                seleccionado={mostrarAgenda ? diaAgenda : null}
+                porDia={porDia}
+                rendimientos={rendimientos}
+                escritorio={escritorio}
+                onDia={elegirDia}
+                onMas={(dia) => ir({ dia })}
+                onItem={abrir}
+              />
+            </motion.div>
+            {!agendaEnPanel && agenda}
+          </>
+        )}
+        {!lateral && panel}
+      </div>
+      {lateral && !ocultarPanel && (
+        <div className="w-80 shrink-0 overflow-y-auto overscroll-contain pb-2 [scrollbar-gutter:stable]">
+          {panel}
+        </div>
       )}
     </section>
   )
