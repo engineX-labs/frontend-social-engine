@@ -478,3 +478,70 @@ describe('«Tu mes» con piezas programadas', () => {
     expect(within(bloque).getByRole('listitem')).toHaveTextContent('Video')
   })
 })
+
+describe('Grilla a todo el alto', () => {
+  beforeEach(() => prender())
+
+  it('un día desde hoy ofrece «+» y abre «Nueva publicación» en ese día', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Programar una publicación el jueves 19 de noviembre',
+      }),
+    )
+    await waitFor(() => expect(busqueda(router).nueva).toBe(true))
+    expect(busqueda(router).dia).toBe('2026-11-19')
+  })
+
+  it('hoy también se puede programar, y un día pasado no', async () => {
+    montar('/?mes=2026-11')
+    expect(
+      await screen.findByRole('button', {
+        name: 'Programar una publicación el miércoles 18 de noviembre',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Programar una publicación el martes 17 de noviembre/ }),
+    ).toBeNull()
+  })
+
+  it('con publicar apagado no hay «+» en los días', async () => {
+    vi.unstubAllEnvs()
+    montar('/?mes=2026-11')
+    await screen.findByRole('button', { name: '20:04 Reel en Instagram, publicada' })
+    expect(screen.queryByRole('button', { name: /Programar una publicación el/ })).toBeNull()
+  })
+
+  it('lo que falló no queda escondido detrás de «+N más»', async () => {
+    // El 13/11 ya tiene la fallida de las 12:00; con dos borradores más que salen antes, entran 3.
+    for (const h of [9, 10])
+      await crearProgramada({
+        redId: 'red-ig',
+        accion: 'borrador',
+        tipo: 'reel',
+        medios: [],
+        programadaPara: aUtcDesdeBA(2026, 11, 13, h, 0),
+      })
+    montar('/?mes=2026-11')
+    // Sin el orden, la celda mostraría las dos de la mañana y escondería el fallo.
+    expect(
+      await screen.findByRole('button', { name: '12:00 Foto en Instagram, falló' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '09:00 Reel en Instagram, borrador' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '10:00 Reel en Instagram, borrador' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Ver 1 publicación más del viernes 13 de noviembre' }),
+    ).toBeInTheDocument()
+  })
+
+  it('una programada lleva el reloj junto a la hora y solo dice su estado con texto si no es «Programada»', async () => {
+    montar('/?mes=2026-11')
+    const programada = await screen.findByRole('button', {
+      name: '19:00 Video en TikTok, programada',
+    })
+    expect(within(programada).queryByText('Programada')).toBeNull()
+    expect(within(programada).getByText('19:00')).toBeInTheDocument()
+  })
+})

@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react'
+import { useRef } from 'react'
 import { IconoRed } from '@/components/IconoRed'
 import { Portada } from '@/components/Portada'
 import { Esqueleto } from '@/components/ui/Esqueleto'
@@ -6,8 +8,10 @@ import { situacionDe } from '@/domain/publicacion'
 import type { Publicada, Idea } from '@/domain/types'
 import { diasDeGrilla, hora } from '@/lib/fecha'
 import { NOMBRE_RED } from '@/lib/redes'
+import { useAlto } from '@/lib/useAncho'
 import { cn } from '@/lib/utils'
 import { nombreDia, resumenDia, type ItemCalendario } from './agrupar'
+import { chipsQueEntran, conFallosPrimero } from './capacidad'
 import { ChipProgramada } from './ChipProgramada'
 import { IndicadorRendimiento } from './Rendimiento'
 
@@ -21,9 +25,6 @@ const SEMANA = [
   ['Dom', 'D'],
 ] as const
 
-/** Cuántos chips entran en una celda de escritorio antes del "+N más". */
-const MAX_CHIPS = 2
-
 /** Rendimiento de cada publicada contra la mediana, por id. */
 export type Rendimientos = ReadonlyMap<string, { razon: number; clase: ClaseRendimiento }>
 
@@ -35,12 +36,18 @@ interface Props {
   porDia: Map<string, ItemCalendario[]>
   rendimientos: Rendimientos
   escritorio: boolean
-  /** Con publicar y programar prendido, todo lleva el ícono de su red (con la apagada, solo TikTok). */
+  /** La grilla ocupa todo el alto que le deja la pantalla; sin esto, las filas tienen alto fijo. */
+  llena?: boolean
+  /** «+» de un día futuro: abre «Nueva publicación» en ese día. Sin esto no se ofrece. */
+  onProgramar?: (dia: string) => void
   onDia: (dia: string) => void
   /** "+N más": elige el día sin alternar (siempre abre su agenda). */
   onMas: (dia: string) => void
   onItem: (item: ItemCalendario) => void
 }
+
+/** Alto mínimo de una fila de la grilla a todo el alto, en rem (6,5 rem = `minmax(6.5rem, 1fr)`). */
+const ALTO_MINIMO_FILA = 6.5
 
 function Encabezado({ escritorio }: { escritorio: boolean }) {
   return (
@@ -59,29 +66,44 @@ export function Grilla({
   porDia,
   rendimientos,
   escritorio,
+  llena = false,
+  onProgramar,
   onDia,
   onMas,
   onItem,
 }: Props) {
+  const lista = useRef<HTMLUListElement>(null)
+  const alto = useAlto(lista)
+  const dias = diasDeGrilla(mes)
+  const filas = dias.length / 7
+  // Con la grilla a todo el alto, los chips que entran dependen del alto real de cada fila.
+  const altoFila = llena && escritorio && alto ? alto / filas : null
   return (
-    <div>
+    <div className={llena ? 'flex flex-1 flex-col' : undefined}>
       <Encabezado escritorio={escritorio} />
       <ul
+        ref={lista}
         aria-label="Días del mes"
+        style={llena && escritorio ? { minHeight: `${filas * ALTO_MINIMO_FILA}rem` } : undefined}
         className={cn(
           'grid grid-cols-7',
           escritorio
             ? 'overflow-hidden rounded-xl border-t border-l border-line bg-surface shadow-card'
             : 'gap-y-1',
+          llena && escritorio && 'flex-1 [grid-auto-rows:minmax(6.5rem,1fr)]',
         )}
       >
-        {diasDeGrilla(mes).map((dia, indice) => {
+        {dias.map((dia, indice) => {
           const delMes = dia.startsWith(mes)
           const items = porDia.get(dia) ?? []
           const esHoy = dia === hoy
           const nombre = `${nombreDia(dia)}${esHoy ? ', hoy' : ''}: ${resumenDia(items)}`
           const numero = Number(dia.slice(8))
           const marcado = dia === seleccionado
+          const pasado = delMes && dia < hoy
+          const puedeProgramar = Boolean(onProgramar) && delMes && dia >= hoy
+          const ordenados = conFallosPrimero(items)
+          const caben = chipsQueEntran(altoFila, items.length)
           if (!escritorio)
             return (
               <li key={dia} className="flex justify-center">
@@ -110,9 +132,14 @@ export function Grilla({
             <li
               key={dia}
               className={cn(
-                'group/celda relative flex min-h-32 flex-col gap-1 border-r border-b border-line p-1.5 transition-colors duration-(--dur-fast) ease-brand',
+                'group/celda relative flex flex-col gap-1 border-r border-b border-line p-1.5 transition-colors duration-(--dur-fast) ease-brand',
+                llena ? 'min-h-0 overflow-hidden' : 'min-h-32',
                 !delMes && 'bg-inset/40',
-                delMes && !marcado && 'hover:bg-raised/60',
+                pasado && !marcado && 'bg-inset/30',
+                esHoy &&
+                  !marcado &&
+                  'bg-[color-mix(in_oklab,var(--accent)_6%,var(--surface-raised))]',
+                delMes && !marcado && !esHoy && 'hover:bg-raised/60',
                 marcado && 'bg-raised',
               )}
             >
@@ -124,16 +151,36 @@ export function Grilla({
               )}
               {delMes ? (
                 <>
-                  <button
-                    type="button"
-                    aria-label={nombre}
-                    aria-pressed={marcado}
-                    onClick={() => onDia(dia)}
-                    className="self-start rounded-full transition-colors duration-(--dur-fast) hover:bg-inset"
-                  >
-                    <NumeroDia numero={numero} esHoy={esHoy} />
-                  </button>
-                  {items.slice(0, MAX_CHIPS).map((it, i) => {
+                  <div className="flex min-h-7 items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label={nombre}
+                      aria-pressed={marcado}
+                      onClick={() => onDia(dia)}
+                      className="rounded-full transition-colors duration-(--dur-fast) hover:bg-inset"
+                    >
+                      <NumeroDia numero={numero} esHoy={esHoy} />
+                    </button>
+                    {puedeProgramar && !items.length && (
+                      <span
+                        aria-hidden="true"
+                        className="text-[11px] font-bold text-muted opacity-0 transition-opacity duration-(--dur-fast) group-focus-within/celda:opacity-100 group-hover/celda:opacity-100"
+                      >
+                        Sin publicar
+                      </span>
+                    )}
+                    {puedeProgramar && (
+                      <button
+                        type="button"
+                        onClick={() => onProgramar?.(dia)}
+                        aria-label={`Programar una publicación el ${nombreDia(dia)}`}
+                        className="ml-auto grid size-6 place-items-center rounded-md text-muted opacity-0 transition-[opacity,background-color,color] duration-(--dur-fast) group-focus-within/celda:opacity-100 group-hover/celda:opacity-100 hover:bg-inset hover:text-ink focus-visible:opacity-100"
+                      >
+                        <Plus className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  {ordenados.slice(0, caben).map((it, i) => {
                     const retraso = Math.min(indice, 34) * 12 + i * 30
                     return it.tipo === 'programada' ? (
                       <ChipProgramada
@@ -152,14 +199,14 @@ export function Grilla({
                       />
                     )
                   })}
-                  {items.length > MAX_CHIPS && (
+                  {items.length > caben && (
                     <button
                       type="button"
                       onClick={() => onMas(dia)}
-                      aria-label={`Ver ${items.length - MAX_CHIPS} ${items.length - MAX_CHIPS === 1 ? 'publicación más' : 'publicaciones más'} del ${nombreDia(dia)}`}
+                      aria-label={`Ver ${items.length - caben} ${items.length - caben === 1 ? 'publicación más' : 'publicaciones más'} del ${nombreDia(dia)}`}
                       className="self-start rounded-md px-1.5 py-0.5 text-xs font-bold text-muted transition-colors duration-(--dur-fast) hover:bg-inset hover:text-ink"
                     >
-                      +{items.length - MAX_CHIPS} más
+                      +{items.length - caben} más
                     </button>
                   )}
                 </>
@@ -247,7 +294,7 @@ function Puntos({ items, rendimientos }: { items: ItemCalendario[]; rendimientos
                 'border bg-transparent',
                 ['fallida', 'no-se-publico'].includes(situacionDe(it))
                   ? 'border-danger'
-                  : 'border-ink',
+                  : 'border-accent',
               ),
           )}
         />

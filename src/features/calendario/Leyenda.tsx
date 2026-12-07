@@ -12,13 +12,13 @@ interface Props {
 
 const FILTROS: { tipo: Tipo; texto: string; muestra: string }[] = [
   { tipo: 'publicada', texto: 'Publicadas', muestra: 'border-line-strong bg-raised' },
-  { tipo: 'programada', texto: 'Programadas', muestra: 'border-ink bg-transparent' },
+  { tipo: 'programada', texto: 'Programadas', muestra: 'border-accent bg-inset' },
   { tipo: 'idea', texto: 'Ideas de Fidel', muestra: 'border-dashed border-accent bg-accent-soft' },
 ]
 
 /**
  * La leyenda de la grilla y, a la vez, sus filtros: cada pastilla lleva una muestra con el borde y
- * el relleno del chip de ese tipo de pieza (publicada: borde liso; programada: aro; idea: punteado). Apagada queda con la muestra hueca y baja opacidad. Mismo
+ * el relleno del chip de ese tipo de pieza (publicada: borde liso; programada: borde de acento; idea: punteado). Apagada queda con la muestra hueca y baja opacidad. Mismo
  * `aria-pressed` y mismo parámetro `ocultar` que los filtros de antes.
  */
 export function Leyenda({ ocultar, cuentas, conProgramadas = false, onFiltro }: Props) {

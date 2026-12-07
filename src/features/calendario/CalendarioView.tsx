@@ -254,7 +254,7 @@ export function CalendarioView() {
                 e.stopPropagation()
                 e.preventDefault()
               }}
-              className="touch-pan-y"
+              className={cn('touch-pan-y', lateral && escritorio && 'flex flex-1 flex-col')}
             >
               <Grilla
                 mes={mes}
@@ -263,6 +263,8 @@ export function CalendarioView() {
                 porDia={porDia}
                 rendimientos={rendimientos}
                 escritorio={escritorio}
+                llena={lateral}
+                onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
                 onDia={elegirDia}
                 onMas={(dia) => ir({ dia })}
                 onItem={abrir}

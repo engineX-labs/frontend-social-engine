@@ -14,3 +14,18 @@ export function useAncho(ref: RefObject<HTMLElement | null>): number | null {
   }, [ref])
   return ancho
 }
+
+/** Alto de un elemento, al día con ResizeObserver. Sin ResizeObserver (tests) devuelve null. */
+export function useAlto(ref: RefObject<HTMLElement | null>): number | null {
+  const [alto, setAlto] = useState<number | null>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver !== 'function') return
+    const ro = new ResizeObserver(([e]) => {
+      if (e) setAlto(Math.round(e.contentRect.height))
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref])
+  return alto
+}

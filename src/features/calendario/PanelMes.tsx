@@ -305,7 +305,7 @@ function Ritmo({ datos, mes, hoy }: { datos: CalendarioMes; mes: string; hoy: st
       </p>
       <ol
         aria-label="Publicaciones por semana"
-        className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(3.25rem,1fr))] gap-1.5 p-0"
+        className="m-0 grid list-none auto-cols-fr grid-flow-col gap-1 p-0"
       >
         {r.semanas.map((s) => (
           <li
