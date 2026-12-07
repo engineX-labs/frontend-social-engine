@@ -20,11 +20,16 @@ function montar(ruta = '/') {
 const barra = () => screen.findByRole('complementary', { name: 'Fidel' })
 
 describe('shell', () => {
-  it('un solo dashboard: calendario y Fidel en la barra lateral, sin navegación de secciones', async () => {
+  it('un solo dashboard: calendario y Fidel en la barra lateral, con acceso a las publicaciones', async () => {
     montar('/')
     expect(await screen.findByRole('heading', { name: 'Calendario' })).toBeInTheDocument()
     expect(within(await barra()).getByText('Hola, soy Fidel')).toBeInTheDocument()
-    expect(screen.queryByRole('navigation', { name: 'Secciones' })).toBeNull()
+    const secciones = within(screen.getByRole('navigation', { name: 'Secciones' }))
+    expect(secciones.getByRole('link', { name: 'Calendario' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(secciones.getByRole('link', { name: 'Publicaciones' })).toHaveAttribute('href', '/feed')
   })
 
   it('la barra se pliega a un riel, se vuelve a abrir y conserva la conversación', async () => {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react'
 import { useEffect, useMemo, useRef } from 'react'
@@ -23,18 +23,26 @@ import { PanelProgramada } from './PanelProgramada'
 import { mesDe } from './formato'
 import { useResolverItem } from './resolverItem'
 
-const ruta = getRouteApi('/')
-
 /** Spring del panel: entra con un leve asentamiento, sin rebote visible. */
 const RESORTE = { type: 'spring', stiffness: 420, damping: 40, mass: 0.9 } as const
 /** La salida es más corta que la entrada: cerrar no se hace esperar. */
 const SALIDA = { duration: 0.2, ease: [0.4, 0, 1, 1] } as const
 
-/** Panel de detalle: lateral ≥820px, bottom sheet en móvil. Se abre con `?item=<id>`. */
-export function DetallePanel() {
-  const { item } = ruta.useSearch()
+/**
+ * Panel de detalle: lateral ≥820px, bottom sheet en móvil. Se abre con `?item=<id>`, en el calendario y en
+ * el feed. Desde el feed (`soloPublicadas`) el id es siempre una publicación: no se pregunta por piezas
+ * guardadas desde la app y no se ofrece Fidel, que solo escucha en el calendario.
+ */
+export function DetallePanel({ soloPublicadas = false }: { soloPublicadas?: boolean }) {
+  const { item } = useSearch({ strict: false }) as { item?: string }
   return (
-    <AnimatePresence>{item ? <DetalleDeItem key="detalle" id={item} /> : null}</AnimatePresence>
+    <AnimatePresence>
+      {!item ? null : soloPublicadas ? (
+        <Panel key="detalle" id={item} conFidel={false} />
+      ) : (
+        <DetalleDeItem key="detalle" id={item} />
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -49,8 +57,16 @@ function DetalleDeItem({ id }: { id: string }) {
   return <Panel id={id} resolviendo={resolucion.tipo === 'cargando'} />
 }
 
-function Panel({ id, resolviendo = false }: { id: string; resolviendo?: boolean }) {
-  const navigate = ruta.useNavigate()
+function Panel({
+  id,
+  resolviendo = false,
+  conFidel = true,
+}: {
+  id: string
+  resolviendo?: boolean
+  conFidel?: boolean
+}) {
+  const navigate = useNavigate()
   // Con scrim (<1440px) el panel es modal; en escritorio ancho convive con la grilla.
   const modal = !useMedia('(min-width: 1440px)', false)
   const lateral = useMedia('(min-width: 820px)', false)
@@ -65,7 +81,11 @@ function Panel({ id, resolviendo = false }: { id: string; resolviendo?: boolean 
   const calQ = useQuery({ ...calendarioQuery(mes), enabled: Boolean(mes) })
 
   const cerrar = () =>
-    void navigate({ search: (prev) => ({ ...prev, item: undefined }), resetScroll: false })
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({ ...prev, item: undefined }),
+      resetScroll: false,
+    })
   const cerrarEstable = useRef(cerrar)
   useEffect(() => {
     cerrarEstable.current = cerrar
@@ -209,18 +229,19 @@ function Panel({ id, resolviendo = false }: { id: string; resolviendo?: boolean 
           )}
         </div>
 
-        {item && (
+        {item && conFidel && (
           <footer className="border-t border-hairline px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Boton
               variante="primario"
               className="w-full"
               onClick={() =>
                 void navigate({
+                  to: '.',
                   // Con el detalle como modal, se cierra para que Fidel quede a la vista.
-                  search: (prev) => ({
+                  search: (prev: Record<string, unknown>) => ({
                     ...prev,
                     sobre: item.id,
-                    fidel: 'abierto',
+                    fidel: 'abierto' as const,
                     item: modal ? undefined : item.id,
                   }),
                   resetScroll: false,

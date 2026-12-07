@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { buscarItem, calendarioDelMes } from '../datos'
+import { detalleDelFeed } from '../feed'
 import { programadasParaElCalendario } from '../programadas'
 
 export const calendarioHandlers = [
@@ -13,7 +14,8 @@ export const calendarioHandlers = [
     })
   }),
   http.get('*/api/items/:id', ({ params }) => {
-    const item = buscarItem(String(params.id))
+    const id = String(params.id)
+    const item = buscarItem(id) ?? detalleDelFeed(id)
     return item
       ? HttpResponse.json(item)
       : HttpResponse.json({ detalle: 'No encontrado' }, { status: 404 })

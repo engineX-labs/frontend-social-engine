@@ -1,6 +1,6 @@
 import { UserButton } from '@clerk/react'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { Moon, Store, Sun } from 'lucide-react'
+import { CalendarDays, LayoutGrid, Moon, Store, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 import { Toaster } from 'sonner'
 import { USAR_MOCKS } from '@/api/http'
@@ -25,6 +25,28 @@ export function Layout() {
   )
 }
 
+function EnlaceDeSeccion({
+  to,
+  Icono,
+  texto,
+}: {
+  to: '/' | '/feed'
+  Icono: typeof CalendarDays
+  texto: string
+}) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact: true, includeSearch: false }}
+      activeProps={{ 'aria-current': 'page', className: 'bg-inset text-ink' }}
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-muted transition-colors duration-(--dur-fast) ease-brand hover:text-ink max-sm:px-2.5"
+    >
+      <Icono className="size-4" aria-hidden="true" />
+      <span className="max-sm:sr-only">{texto}</span>
+    </Link>
+  )
+}
+
 function Marco() {
   const { tema, alternar } = useTheme()
   const { escritorio } = useFidel()
@@ -37,7 +59,7 @@ function Marco() {
   // En escritorio ancho el panel de detalle convive con la grilla: se reserva su espacio.
   const conPanel = useRouterState({
     select: (s) =>
-      s.location.pathname === '/' &&
+      (s.location.pathname === '/' || s.location.pathname === '/feed') &&
       Boolean(
         (s.location.search as { item?: string; nueva?: boolean }).item ||
         (s.location.search as { nueva?: boolean }).nueva,
@@ -50,6 +72,10 @@ function Marco() {
         <Link to="/" aria-label="social engine, ir al calendario" className="rounded-md">
           <Marca />
         </Link>
+        <nav aria-label="Secciones" className="flex items-center gap-1">
+          <EnlaceDeSeccion to="/" Icono={CalendarDays} texto="Calendario" />
+          <EnlaceDeSeccion to="/feed" Icono={LayoutGrid} texto="Publicaciones" />
+        </nav>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {comercio && (
             <Link

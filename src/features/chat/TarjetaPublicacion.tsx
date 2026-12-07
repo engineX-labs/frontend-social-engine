@@ -40,7 +40,7 @@ export function TarjetaPublicacion({ cita }: { cita: Cita }) {
       onClick={fidel?.alCitar}
       aria-label={
         publicada
-          ? `${data.formato} del ${diaCorto(data.fecha)}, ${num(data.alcance)} de alcance. Abrir en el calendario`
+          ? `${data.formato} del ${diaCorto(data.fecha)}, ${data.alcance === null ? 'sin métricas todavía' : `${num(data.alcance)} de alcance`}. Abrir en el calendario`
           : `Idea de ${data.formato.toLowerCase()} para el ${diaCorto(data.fecha)}. Abrir en el calendario`
       }
       className={`${CAJA} group animate-aparecer border-line bg-raised shadow-card transition-[border-color,transform] duration-(--dur-fast) ease-brand [animation-duration:var(--dur-base)] hover:border-line-strong active:scale-[0.98] active:duration-(--dur-press)`}
@@ -55,10 +55,16 @@ export function TarjetaPublicacion({ cita }: { cita: Cita }) {
         </span>
         {publicada ? (
           <span className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="cifra font-mono text-lg leading-6 font-medium">
-              {num(data.alcance)}
-            </span>
-            <span className="text-xs text-muted">de alcance</span>
+            {data.alcance === null ? (
+              <span className="text-xs text-muted">Sin métricas todavía</span>
+            ) : (
+              <>
+                <span className="cifra font-mono text-lg leading-6 font-medium">
+                  {num(data.alcance)}
+                </span>
+                <span className="text-xs text-muted">de alcance</span>
+              </>
+            )}
           </span>
         ) : (
           <span className="mt-0.5 block truncate text-sm leading-6 text-accent-ink">
