@@ -1,3 +1,5 @@
+import type { Red } from '@/domain/types'
+
 /** Lo que el filtro del calendario puede ocultar. */
 export type TipoFiltro = 'publicada' | 'idea' | 'programada'
 const TIPOS_FILTRO: readonly TipoFiltro[] = ['publicada', 'idea', 'programada']
@@ -54,6 +56,19 @@ export function validarCalendarioSearch(raw: Record<string, unknown>): Calendari
   if (typeof raw.programarEn === 'string' && esDiaReal(raw.programarEn))
     out.programarEn = raw.programarEn
   if (raw.vista === 'semana') out.vista = 'semana'
+  return out
+}
+
+/** Parámetros de URL de `/feed`: filtro de red y publicación abierta en el panel de detalle. */
+export interface FeedSearch {
+  red?: Red
+  item?: string
+}
+
+export function validarFeedSearch(raw: Record<string, unknown>): FeedSearch {
+  const out: FeedSearch = {}
+  if (raw.red === 'instagram' || raw.red === 'tiktok') out.red = raw.red
+  if (typeof raw.item === 'string' && raw.item) out.item = raw.item
   return out
 }
 

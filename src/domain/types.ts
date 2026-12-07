@@ -18,10 +18,22 @@ export interface Publicada {
   formato: Formato
   copy: string
   portadaUrl: string | null
+  /** El post en la red, si se conoce (solo lo manda `GET /api/items/{id}`). */
+  urlPublicacion?: string | null
   alcance: number
   interacciones: number
   /** Texto que redacta el modelo a partir de métricas ya calculadas. */
   analisis: string
+}
+
+/**
+ * Lo que devuelve `GET /api/items/{id}`: como una `Publicada`, pero una publicación que todavía no tiene
+ * cifras (recién publicada, abierta desde el feed) trae `alcance` e `interacciones` en `null`. El calendario
+ * nunca las manda así.
+ */
+export type PublicadaDelDetalle = Omit<Publicada, 'alcance' | 'interacciones'> & {
+  alcance: number | null
+  interacciones: number | null
 }
 
 /** Historia de Instagram ya publicada: marca en el calendario, sin métricas ni detalle propio. */
@@ -50,6 +62,8 @@ export interface Idea {
 }
 
 export type Item = Publicada | Idea
+/** El item del panel de detalle: una publicada puede no tener cifras todavía. */
+export type ItemDelDetalle = PublicadaDelDetalle | Idea
 
 /** Tipo de pieza que se publica o programa. En Instagram: foto, carrusel, reel, historia; en TikTok: video, fotos. */
 export type TipoPieza = 'foto' | 'carrusel' | 'reel' | 'historia' | 'video' | 'fotos'

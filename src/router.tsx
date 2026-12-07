@@ -1,8 +1,9 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
 import { Layout } from '@/app/Layout'
-import { validarCalendarioSearch, validarChatSearch } from '@/app/search'
+import { validarCalendarioSearch, validarChatSearch, validarFeedSearch } from '@/app/search'
 import { CalendarioView } from '@/features/calendario/CalendarioView'
 import { PerfilNegocio } from '@/features/contexto/PerfilNegocio'
+import { FeedView } from '@/features/feed/FeedView'
 import { DetallePanel } from '@/features/detalle/DetallePanel'
 import { PanelPublicar } from '@/features/publicar/PanelPublicar'
 
@@ -18,6 +19,19 @@ const calendarioRoute = createRoute({
       <CalendarioView />
       <DetallePanel />
       <PanelPublicar />
+    </>
+  ),
+})
+
+/** Las publicaciones de todas las redes juntas. Lee su búsqueda con `getRouteApi('/feed')`. */
+const feedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/feed',
+  validateSearch: validarFeedSearch,
+  component: () => (
+    <>
+      <FeedView />
+      <DetallePanel soloPublicadas />
     </>
   ),
 })
@@ -38,7 +52,7 @@ const perfilRoute = createRoute({
   component: PerfilNegocio,
 })
 
-const routeTree = rootRoute.addChildren([calendarioRoute, chatRoute, perfilRoute])
+const routeTree = rootRoute.addChildren([calendarioRoute, feedRoute, chatRoute, perfilRoute])
 
 export function crearRouter(history?: Parameters<typeof createRouter>[0]['history']) {
   return createRouter({ routeTree, history, defaultPreload: 'intent' })

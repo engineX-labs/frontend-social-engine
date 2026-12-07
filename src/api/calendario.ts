@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import type { CalendarioMes, Item } from '@/domain/types'
+import type { CalendarioMes, ItemDelDetalle } from '@/domain/types'
 import { apiFetch } from './http'
 
 export const calendarioQuery = (mes: string) =>
@@ -12,7 +12,7 @@ export const calendarioQuery = (mes: string) =>
 export const itemQuery = (id: string) =>
   queryOptions({
     queryKey: ['item', id],
-    queryFn: () => apiFetch<Item>(`/api/items/${encodeURIComponent(id)}`),
+    queryFn: () => apiFetch<ItemDelDetalle>(`/api/items/${encodeURIComponent(id)}`),
     staleTime: 60_000,
   })
 

@@ -44,6 +44,7 @@ export function usePrimerSync({ cadaMs = CADA_MS, topeMs = TOPE_MS } = {}): Esta
     limpiarEsperaDelPrimerSync()
     void consultas.invalidateQueries({ queryKey: ['calendario'] })
     void consultas.invalidateQueries({ queryKey: ['item'] })
+    void consultas.invalidateQueries({ queryKey: ['feed'] })
   }, [data, sincronizando, consultas])
 
   if (!sincronizando) return null

@@ -66,7 +66,7 @@ describe('usePrimerSync', () => {
     await waitFor(() => expect(result.current).toBe('trayendo'))
     await waitFor(() => expect(result.current).toBeNull())
     expect(pedidos.n).toBeGreaterThanOrEqual(3)
-    expect(clavesInvalidadas()).toEqual(expect.arrayContaining(['calendario', 'item']))
+    expect(clavesInvalidadas()).toEqual(expect.arrayContaining(['calendario', 'item', 'feed']))
     const pedidosAlTerminar = pedidos.n
     await new Promise((r) => setTimeout(r, 150))
     expect(pedidos.n).toBe(pedidosAlTerminar) // dejó de preguntar
@@ -87,7 +87,7 @@ describe('usePrimerSync', () => {
     redes([false])
     const { result, clavesInvalidadas } = montar()
     await waitFor(() =>
-      expect(clavesInvalidadas()).toEqual(expect.arrayContaining(['calendario', 'item'])),
+      expect(clavesInvalidadas()).toEqual(expect.arrayContaining(['calendario', 'item', 'feed'])),
     )
     expect(result.current).toBeNull()
     expect(esperandoPrimerSync()).toBe(false) // la espera se anotó una sola vez
