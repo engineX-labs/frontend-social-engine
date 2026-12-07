@@ -11,7 +11,7 @@ describe('chipsQueEntran', () => {
 
   it('si entran todas, devuelve al menos el total y no reserva el «+N más»', () => {
     expect(chipsQueEntran(200, 2)).toBeGreaterThanOrEqual(2)
-    expect(chipsQueEntran(200, 3)).toBeGreaterThanOrEqual(3)
+    expect(chipsQueEntran(260, 3)).toBeGreaterThanOrEqual(3)
   })
 
   it('si no entran todas, deja lugar al «+N más»: entra uno menos que sin él', () => {

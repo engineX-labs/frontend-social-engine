@@ -6,8 +6,8 @@ export const CHIPS_POR_DEFECTO = 2
 
 /** Alto fijo de la cabecera de una celda (número del día y su «+»), con el relleno de arriba y de abajo. */
 const ALTO_CABECERA = 44
-/** Alto de un chip: el de una programada con tres líneas es el más alto. */
-const ALTO_CHIP = 46
+/** Alto de un chip: la miniatura (40) más relleno y borde; el de una programada con tres líneas es el más alto. */
+const ALTO_CHIP = 54
 const SEPARACION = 4
 /** Alto del botón «+N más». */
 const ALTO_MAS = 24

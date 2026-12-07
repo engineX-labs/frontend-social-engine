@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { IconoRed } from '@/components/IconoRed'
 import { Portada } from '@/components/Portada'
 import { PortadaPieza } from '@/components/PortadaPieza'
@@ -8,6 +9,7 @@ import { NOMBRE_RED } from '@/lib/redes'
 import { cn } from '@/lib/utils'
 import { nombreDia, type ItemCalendario } from './agrupar'
 import { ESTADO, textoDeEstado } from './estado'
+import { TIPO_ARRASTRE } from './panelMes'
 
 const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']
 
@@ -19,26 +21,67 @@ interface Props {
   onItem: (it: ItemCalendario) => void
   /** Abre «Nueva publicación» en ese día. Solo con publicar y programar prendido. */
   onProgramar?: (dia: string) => void
+  /** Se soltó un borrador sin fecha sobre un día desde hoy. Sin esto no se acepta. */
+  onSoltar?: (id: string, dia: string) => void
 }
 
 /** La semana en siete columnas, con la portada grande de cada pieza. Solo en pantallas anchas. */
-export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar }: Props) {
+export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar, onSoltar }: Props) {
+  const [sobre, setSobre] = useState<string | null>(null)
   return (
     <ul aria-label="Semana" className="grid min-h-[26rem] flex-1 list-none grid-cols-7 gap-2 p-0">
       {dias.map((dia, i) => {
         const items = porDia.get(dia) ?? []
         const esHoy = dia === hoy
         const pasado = dia < hoy
+        const aceptaSoltar = Boolean(onSoltar) && !pasado
         return (
           <li
             key={dia}
+            onDragOver={
+              aceptaSoltar
+                ? (e) => {
+                    if (!e.dataTransfer.types.includes(TIPO_ARRASTRE)) return
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                    if (sobre !== dia) setSobre(dia)
+                  }
+                : undefined
+            }
+            onDragLeave={
+              aceptaSoltar
+                ? (e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                      setSobre((actual) => (actual === dia ? null : actual))
+                  }
+                : undefined
+            }
+            onDrop={
+              aceptaSoltar
+                ? (e) => {
+                    const id = e.dataTransfer.getData(TIPO_ARRASTRE)
+                    setSobre(null)
+                    if (!id) return
+                    e.preventDefault()
+                    onSoltar?.(id, dia)
+                  }
+                : undefined
+            }
             aria-label={`${nombreDia(dia)}${esHoy ? ', hoy' : ''}`}
             className={cn(
-              'flex min-w-0 flex-col gap-2 rounded-xl border p-2',
+              'relative flex min-w-0 flex-col gap-2 rounded-xl border p-2',
               esHoy ? 'border-accent bg-accent-soft/40' : 'border-line bg-raised',
               pasado && 'bg-inset/30',
             )}
           >
+            {sobre === dia && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-1 z-10 grid place-items-center rounded-lg border-[1.5px] border-dashed border-accent bg-accent-soft/80 px-1 text-center text-xs font-bold text-accent-ink"
+              >
+                Soltá para programar
+              </span>
+            )}
             <div className="flex items-baseline gap-1.5 px-0.5">
               <span className="text-xs font-bold text-muted uppercase">{DIAS[i]}</span>
               <span className={cn('cifra text-lg font-extrabold', esHoy && 'text-accent-ink')}>

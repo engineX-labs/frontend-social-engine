@@ -274,6 +274,7 @@ export function CalendarioView() {
                 porDia={porDiaSemana}
                 onItem={abrir}
                 onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
+                onSoltar={conPublicar ? programarBorrador : undefined}
               />
             ) : (
               <motion.div

@@ -741,6 +741,22 @@ describe('Vista Semana', () => {
     expect(busqueda(router).dia).toBe('2026-11-19')
   })
 
+  it('soltar un borrador sin fecha sobre un día de la semana abre su edición con ese día', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    await screen.findByRole('region', { name: 'Borradores sin fecha' })
+    const columna = await screen.findByRole('listitem', { name: 'viernes 20 de noviembre' })
+    const dataTransfer = {
+      types: [TIPO_ARRASTRE, 'text/plain'],
+      getData: (tipo: string) => (tipo === TIPO_ARRASTRE ? 'prog-1' : ''),
+      dropEffect: '',
+    }
+    fireEvent.dragOver(columna, { dataTransfer })
+    expect(await within(columna).findByText('Soltá para programar')).toBeInTheDocument()
+    fireEvent.drop(columna, { dataTransfer })
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-1'))
+    expect(busqueda(router).programarEn).toBe('2026-11-20')
+  })
+
   it('«Ver semana» de «Próximas» abre la semana de hoy', async () => {
     const router = montar('/?mes=2026-11')
     await userEvent.click(await screen.findByRole('button', { name: 'Ver semana' }))

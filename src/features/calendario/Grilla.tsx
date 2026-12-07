@@ -326,23 +326,25 @@ const COLOR_PUNTO: Record<ClaseRendimiento, string> = {
 function Puntos({ items, rendimientos }: { items: ItemCalendario[]; rendimientos: Rendimientos }) {
   return (
     <span className="flex h-2 items-center gap-1" aria-hidden="true">
-      {items.slice(0, 3).map((it) => (
-        <span
-          key={it.id}
-          className={cn(
-            'size-1.5 rounded-full',
-            it.tipo === 'publicada' && COLOR_PUNTO[rendimientos.get(it.id)?.clase ?? 'normal'],
-            it.tipo === 'idea' && 'fidel-gradiente',
-            it.tipo === 'programada' &&
-              cn(
-                'border bg-transparent',
-                ['fallida', 'no-se-publico'].includes(situacionDe(it))
-                  ? 'border-danger'
-                  : 'border-accent',
-              ),
-          )}
-        />
-      ))}
+      {conFallosPrimero(items)
+        .slice(0, 3)
+        .map((it) => (
+          <span
+            key={it.id}
+            className={cn(
+              'size-1.5 rounded-full',
+              it.tipo === 'publicada' && COLOR_PUNTO[rendimientos.get(it.id)?.clase ?? 'normal'],
+              it.tipo === 'idea' && 'fidel-gradiente',
+              it.tipo === 'programada' &&
+                cn(
+                  'border bg-transparent',
+                  ['fallida', 'no-se-publico'].includes(situacionDe(it))
+                    ? 'border-danger'
+                    : 'border-accent',
+                ),
+            )}
+          />
+        ))}
     </span>
   )
 }

@@ -365,7 +365,9 @@ function Proximas({
         </ul>
       ) : (
         <>
-          <p className="m-0 text-[13px] text-muted">No tenés nada programado desde hoy.</p>
+          <p className="m-0 text-[13px] text-muted">
+            No tenés nada programado desde hoy en {mesEnMinuscula(datos.mes)}.
+          </p>
           {onNueva && (
             <Boton tamano="sm" className="self-start" onClick={onNueva}>
               <CalendarPlus className="size-3.5" aria-hidden="true" />

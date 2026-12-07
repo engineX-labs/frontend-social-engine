@@ -45,7 +45,7 @@ export function DetallePanel() {
 function DetalleDeItem({ id }: { id: string }) {
   const resolucion = useResolverItem(id)
   if (resolucion.tipo === 'programada')
-    return <PanelProgramada id={id} inicial={resolucion.pieza} />
+    return <PanelProgramada key={id} id={id} inicial={resolucion.pieza} />
   return <Panel id={id} resolviendo={resolucion.tipo === 'cargando'} />
 }
 
