@@ -1,12 +1,13 @@
 import { ETIQUETA_TIPO, situacionDe, type SituacionProgramada } from '@/domain/publicacion'
-import type { CalendarioMes, Item, Programada } from '@/domain/types'
+import type { CalendarioMes, Historia, Item, Programada } from '@/domain/types'
 import { aUtcDesdeBA, claveDia, diaLargo } from '@/lib/fecha'
 
 /** Una pieza guardada desde la app que ya tiene día en el calendario. */
 export type ProgramadaConFecha = Programada & { fecha: string }
-/** Lo que se dibuja en el calendario: publicadas, ideas de Fidel y piezas guardadas desde la app. */
-export type ItemCalendario = Item | ProgramadaConFecha
-export type Tipo = ItemCalendario['tipo']
+/** Lo que se dibuja en el calendario: publicadas, historias, ideas de Fidel y piezas guardadas desde la app. */
+export type ItemCalendario = Item | ProgramadaConFecha | Historia
+/** Lo que se puede ocultar con los filtros; las historias van con las publicadas. */
+export type Tipo = Exclude<ItemCalendario['tipo'], 'historia'>
 
 const conFecha = (p: Programada): p is ProgramadaConFecha => p.fecha !== null
 
@@ -25,7 +26,11 @@ export const programadasDelCalendario = (datos: CalendarioMes): ProgramadaConFec
 
 /** «Reel», «Carrusel», «Fotos»: el formato de cualquier item, como se lee en pantalla. */
 export const formatoDe = (it: ItemCalendario): string =>
-  it.tipo === 'programada' ? ETIQUETA_TIPO[it.formato] : it.formato
+  it.tipo === 'programada'
+    ? ETIQUETA_TIPO[it.formato]
+    : it.tipo === 'historia'
+      ? 'Historia'
+      : it.formato
 
 /**
  * Items del mes por día (YYYY-MM-DD, hora de Buenos Aires), ordenados por hora. Las `programadas`
@@ -37,7 +42,7 @@ export function agruparPorDia(
   ocultar: readonly Tipo[],
 ): Map<string, ItemCalendario[]> {
   const todos: ItemCalendario[] = [
-    ...(ocultar.includes('publicada') ? [] : datos.publicadas),
+    ...(ocultar.includes('publicada') ? [] : [...datos.publicadas, ...(datos.historias ?? [])]),
     ...(ocultar.includes('idea') ? [] : datos.ideas),
     ...(ocultar.includes('programada') ? [] : programadasDelCalendario(datos)),
   ]
@@ -81,8 +86,10 @@ export function resumenDia(items: readonly ItemCalendario[]): string {
     items.filter((i) => i.tipo === 'publicada').length +
     situaciones.filter((s) => s === 'publicada').length
   const ide = items.filter((i) => i.tipo === 'idea').length
+  const his = items.filter((i) => i.tipo === 'historia').length
   const partes = [
     pub ? `${pub} ${pub === 1 ? 'publicada' : 'publicadas'}` : '',
+    his ? `${his} ${his === 1 ? 'historia' : 'historias'}` : '',
     ...ORDEN_CUENTA.map((s) => [s, situaciones.filter((x) => x === s).length] as const)
       .filter(([, n]) => n)
       .map(([s, n]) => `${n} ${CUENTA[s][n === 1 ? 0 : 1]}`),

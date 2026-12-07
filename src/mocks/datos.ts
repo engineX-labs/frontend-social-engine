@@ -1,5 +1,5 @@
 import { calcularResumen, conRendimiento, esNoche } from '@/domain/metrics'
-import type { CalendarioMes, Formato, FormatoIdea, Idea, Publicada } from '@/domain/types'
+import type { CalendarioMes, Formato, FormatoIdea, Historia, Idea, Publicada } from '@/domain/types'
 import { aUtcDesdeBA, claveMes, diaLargo, partesBA } from '@/lib/fecha'
 import { portadaDemo } from './portadas'
 
@@ -77,6 +77,19 @@ const PUBLICADAS_BASE: Publicada[] = RAW.map((r, i) => ({
 }))
 
 const resumenGlobal = calcularResumen(PUBLICADAS_BASE)
+
+/** Historias de Instagram de ejemplo: sin métricas y fuera del resumen. */
+const HISTORIAS: Historia[] = [
+  [10, 22, 10, 5],
+  [11, 4, 18, 40],
+].map((r, i) => ({
+  tipo: 'historia' as const,
+  id: `historia-${i + 1}`,
+  red: 'instagram' as const,
+  fecha: fechaDemo(r[0]!, r[1]!, r[2]!, r[3]!),
+  portadaUrl: null,
+  url: `https://www.instagram.com/stories/demo/${i + 1}`,
+}))
 
 function fmtNum(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -158,6 +171,7 @@ export function calendarioDelMes(mes: string): CalendarioMes {
   return {
     mes,
     publicadas: PUBLICADAS.filter((p) => claveMes(p.fecha) === mes),
+    historias: HISTORIAS.filter((h) => claveMes(h.fecha) === mes),
     ideas: IDEAS.filter((i) => claveMes(i.fecha) === mes),
     resumen: resumenGlobal,
   }

@@ -9,6 +9,7 @@ import { num } from '@/lib/formato'
 import { NOMBRE_RED } from '@/lib/redes'
 import type { Rendimientos } from './Grilla'
 import { IndicadorRendimiento } from './Rendimiento'
+import { TarjetaHistoria } from './Historias'
 import { TarjetaProgramada } from './TarjetaProgramada'
 
 interface Props {
@@ -67,6 +68,16 @@ export function Agenda({
       ) : (
         <ul key={dia} className="mt-3 flex flex-col gap-2.5">
           {items.map((it, i) => {
+            if (it.tipo === 'historia')
+              return (
+                <li
+                  key={it.id}
+                  className="animate-aparecer [animation-duration:var(--dur-base)]"
+                  style={{ animationDelay: `${i * 50}ms` }}
+                >
+                  <TarjetaHistoria historia={it} />
+                </li>
+              )
             if (it.tipo === 'programada')
               return (
                 <li
