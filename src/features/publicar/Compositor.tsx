@@ -38,7 +38,10 @@ const CAMPO =
   'min-h-11 w-full rounded-md border border-line bg-raised px-3 py-2 text-base outline-none transition-[border-color] duration-(--dur-fast) ease-brand placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) disabled:opacity-60 aria-[invalid=true]:border-danger'
 
 interface Props {
-  /** Día (YYYY-MM-DD) con el que arranca la fecha, p. ej. el elegido en el calendario. */
+  /**
+   * Día (YYYY-MM-DD) con el que arranca la fecha, p. ej. el elegido en el calendario. Al editar,
+   * solo vale para una pieza que todavía no tiene fecha (un borrador llevado a un día).
+   */
   diaInicial?: string
   /** Edita esta pieza (un borrador o una programada) en lugar de crear una nueva. */
   pieza?: Programada
@@ -78,7 +81,10 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
   // Los valores de partida se fijan al abrir: contra ellos se calcula lo que cambió.
   const [inicial] = useState<ValoresPieza>(() =>
     pieza
-      ? valoresDePieza(pieza)
+      ? {
+          ...valoresDePieza(pieza),
+          ...(diaInicial && !pieza.fecha && diaInicial >= hoy ? { fecha: diaInicial } : {}),
+        }
       : copiaDe
         ? { ...valoresDePieza(copiaDe), fecha: '', hora: '' }
         : valoresIniciales(diaInicial, hoy),

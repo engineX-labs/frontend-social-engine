@@ -265,6 +265,7 @@ export function CalendarioView() {
                 escritorio={escritorio}
                 llena={lateral}
                 onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
+                onSoltar={conPublicar ? programarBorrador : undefined}
                 onDia={elegirDia}
                 onMas={(dia) => ir({ dia })}
                 onItem={abrir}
