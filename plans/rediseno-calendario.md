@@ -100,3 +100,11 @@ Al abrir una pieza (`?item=`) o «Nueva publicación» (`?nueva`), en ≥1440 px
 - `VITE_API_URL= VITE_PUBLICACION_HABILITADA= npm test`, `npm run lint`, `npm run format:check`, `npm run build`.
 - Capturas en 1920×1080, 1440×900, 1024×768 y 390×844, en claro y oscuro, adjuntas en el PR.
 - Revisión de teclado: Tab por barra, leyenda, celdas y panel; Escape cierra el detalle.
+
+## Desviaciones durante la construcción (06/12/2026)
+- **«Tu mes» debajo de la grilla bajo ~1060 px de ancho de sección.** Con la barra de Fidel abierta a 1440 px la sección no llega, así que el panel pasa abajo (modo apilado); con Fidel plegada o desde ~1600 px va a la derecha.
+- **La agenda del día vive dentro de «Tu mes»** cuando el panel está a la derecha; con el panel abajo, debajo de la grilla como siempre.
+- **«Ver idea» en lugar de «Usar idea»** (alcance: «Usar idea» quedó fuera del plan).
+- **Vista Semana**: solo con grilla de escritorio (si no, se ignora `vista`); una semana que cruza de mes pide los dos meses; también acepta soltar borradores sin fecha.
+- **«Próximas»** mira solo las programadas del mes que se ve; el texto vacío lo aclara («…desde hoy en diciembre»).
+- Pendiente conocido (nits de la revisión): el `<input type="date">` de «Elegir día» navega en el primer `onChange` válido; el orden `dd`/`dt` en «Rendimiento»; el segundo mes de una semana que cruza no tiene estado de carga/error propio; con el detalle abierto a ≥1440 px la agenda del día desaparece junto con el panel.
