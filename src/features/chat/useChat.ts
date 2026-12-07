@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { streamChat } from './api'
+import { borrarConversacion, cargarConversacion, guardarConversacion } from './guardado'
 import type { MensajeApi, MensajeChat } from './tipos'
 
 /** `esperando`: pidió y todavía no llegó texto. `respondiendo`: llegan deltas. */
 export type EstadoChat = 'reposo' | 'esperando' | 'respondiendo'
 
 let contador = 0
-const nuevoId = () => `m${++contador}`
+// Con prefijo propio de cada carga: los ids de lo guardado no chocan con los nuevos.
+const prefijo = Math.random().toString(36).slice(2, 7)
+const nuevoId = () => `m${prefijo}${++contador}`
 
 function aPeticion(historial: MensajeChat[]): { mensajes: MensajeApi[]; itemId?: string } {
   const mensajes: MensajeApi[] = []
@@ -21,10 +24,11 @@ function aPeticion(historial: MensajeChat[]): { mensajes: MensajeApi[]; itemId?:
   return { mensajes, itemId: ultimoUsuario?.itemId }
 }
 
-export function useChat({ itemId }: { itemId?: string } = {}) {
-  const [mensajes, setMensajes] = useState<MensajeChat[]>([])
+/** `clave`: dónde se guarda la conversación en este navegador (`null`: no se guarda). */
+export function useChat({ itemId, clave = null }: { itemId?: string; clave?: string | null } = {}) {
+  const [mensajes, setMensajes] = useState<MensajeChat[]>(() => cargarConversacion(clave))
   const [estado, setEstado] = useState<EstadoChat>('reposo')
-  const refMensajes = useRef<MensajeChat[]>([])
+  const refMensajes = useRef<MensajeChat[]>(mensajes)
   const refAbort = useRef<AbortController | null>(null)
   const refItem = useRef(itemId)
   useEffect(() => {
@@ -103,7 +107,35 @@ export function useChat({ itemId }: { itemId?: string } = {}) {
     void responder(refMensajes.current.slice(0, -1))
   }, [responder])
 
+  /** Empieza de cero: corta lo que se esté respondiendo y borra lo guardado. */
+  const nueva = useCallback(() => {
+    refAbort.current?.abort()
+    refAbort.current = null
+    refMensajes.current = []
+    setMensajes([])
+    setEstado('reposo')
+    borrarConversacion(clave)
+  }, [clave])
+
+  // Se guarda cuando Fidel terminó (no a cada trozo del stream), y solo si lo que hay en pantalla es de esa clave.
+  // Este efecto va ANTES del que cambia de cuenta: así, en el render en que cambia `clave`, no escribe la
+  // conversación vieja bajo la clave nueva.
+  const claveCargada = useRef(clave)
+  useEffect(() => {
+    if (estado === 'reposo' && claveCargada.current === clave) guardarConversacion(clave, mensajes)
+  }, [estado, mensajes, clave])
+
+  // Otra cuenta: se carga su conversación. Si la clave recién llegó (antes no había cuenta) y ya se escribió algo,
+  // eso se conserva y pasa a ser de esa cuenta.
+  useEffect(() => {
+    if (claveCargada.current === clave) return
+    const antes = claveCargada.current
+    claveCargada.current = clave
+    if (antes === null && refMensajes.current.length > 0) return
+    aplicar(() => cargarConversacion(clave))
+  }, [clave, aplicar])
+
   useEffect(() => () => refAbort.current?.abort(), [])
 
-  return { mensajes, estado, ocupado: estado !== 'reposo', enviar, detener, reintentar }
+  return { mensajes, estado, ocupado: estado !== 'reposo', enviar, detener, reintentar, nueva }
 }
