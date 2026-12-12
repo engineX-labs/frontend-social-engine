@@ -17,6 +17,8 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
   const timer = useRef<number>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
+  // Una historia no lleva pie de foto ni link (la API de Instagram no lo permite): trae UN texto para la imagen.
+  const historia = idea.formato === 'Historia'
   const total = idea.copyPropuestas.length
   const copy = idea.copyPropuestas[i] ?? ''
 
@@ -24,7 +26,11 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
     try {
       await navigator.clipboard.writeText(copy)
       setCopiado(true)
-      toast.success('Copy copiado. Pegalo en Instagram.')
+      toast.success(
+        historia
+          ? 'Texto copiado. Escribilo sobre la imagen en Instagram.'
+          : 'Copy copiado. Pegalo en Instagram.',
+      )
     } catch {
       setCopiado(false)
       toast.error('No pudimos copiarlo. Seleccioná el texto y copialo a mano.')
@@ -48,7 +54,7 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
         </div>
       </dl>
 
-      <Seccion titulo="Idea de portada">
+      <Seccion titulo={historia ? 'Qué mostrar' : 'Idea de portada'}>
         <div className="flex gap-4">
           <div className="aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-lg ring-1 ring-hairline">
             <Portada url={null} idea mini />
@@ -58,7 +64,7 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
       </Seccion>
 
       <VozFidel
-        titulo="Copy propuesto"
+        titulo={historia ? 'Texto para poner en la imagen' : 'Copy propuesto'}
         accion={
           total > 0 && (
             <span className="cifra font-mono text-xs text-muted" aria-live="polite">
@@ -68,7 +74,9 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
         }
       >
         {total === 0 ? (
-          <p className="text-sm text-muted">Fidel todavía no tiene un copy para esta idea.</p>
+          <p className="text-sm text-muted">
+            Fidel todavía no tiene {historia ? 'un texto' : 'un copy'} para esta idea.
+          </p>
         ) : (
           <blockquote className="relative rounded-xl bg-surface/70 p-4 ring-1 ring-hairline">
             <motion.p
@@ -83,7 +91,12 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
           </blockquote>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Boton tamano="sm" onClick={copiar} disabled={total === 0} aria-label="Copiar copy">
+          <Boton
+            tamano="sm"
+            onClick={copiar}
+            disabled={total === 0}
+            aria-label={historia ? 'Copiar texto' : 'Copiar copy'}
+          >
             <span className="relative grid size-4 place-items-center" aria-hidden="true">
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
@@ -146,7 +159,17 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
           Ver la publicación en la que se apoya
         </Link>
       )}
-      <p className="text-xs text-muted">Leé el copy antes de publicarlo: puede tener errores.</p>
+      {historia && (
+        <p className="rounded-xl bg-inset p-3 text-sm leading-relaxed">
+          Instagram no deja agregar un link a una historia desde acá: si querés uno, ponelo a mano
+          en la app.
+        </p>
+      )}
+      <p className="text-xs text-muted">
+        {historia
+          ? 'Leé el texto antes de usarlo: puede tener errores.'
+          : 'Leé el copy antes de publicarlo: puede tener errores.'}
+      </p>
     </div>
   )
 }

@@ -23,12 +23,15 @@ function mensajeDeError(datos: string): string {
 
 /**
  * `POST /api/chat` con respuesta `text/event-stream`. Emite cada `delta` de texto.
+ * Si Fidel generó las ideas de la semana llega `data: {"ideasGeneradas": true}` y se llama `alGenerarIdeas`.
  * Termina con `data: [DONE]`; si el stream se corta antes, lanza `ChatStreamError`.
  * Cancelar con `signal` corta la conexión (lanza `AbortError`).
  */
 export async function* streamChat(
   peticion: PeticionChat,
   signal?: AbortSignal,
+  /** Fidel generó las ideas de la semana en esta respuesta: hay que refrescar el calendario. */
+  alGenerarIdeas?: () => void,
 ): AsyncGenerator<string> {
   const url = urlApi('/api/chat')
   const res = await fetch(url, {
@@ -46,13 +49,14 @@ export async function* streamChat(
   for await (const ev of leerEventosSse(res.body)) {
     if (ev.evento === 'error') throw new ChatStreamError(mensajeDeError(ev.datos))
     if (ev.datos === '[DONE]') return
-    let delta: unknown
+    let carga: { delta?: unknown; ideasGeneradas?: unknown }
     try {
-      delta = (JSON.parse(ev.datos) as { delta?: unknown }).delta
+      carga = JSON.parse(ev.datos) as { delta?: unknown; ideasGeneradas?: unknown }
     } catch {
       throw new ChatStreamError('Fidel mandó una respuesta ilegible.')
     }
-    if (typeof delta === 'string' && delta) yield delta
+    if (carga.ideasGeneradas === true) alGenerarIdeas?.()
+    if (typeof carga.delta === 'string' && carga.delta) yield carga.delta
   }
   throw new ChatStreamError('Se cortó la conexión con Fidel.')
 }
