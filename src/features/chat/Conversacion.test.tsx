@@ -72,6 +72,11 @@ describe('chat con Fidel', () => {
     expect(caja).toHaveValue('')
   })
 
+  it('avisa que Fidel es una IA y puede cometer errores', async () => {
+    montar()
+    expect(await screen.findByText(/Fidel es una IA y puede cometer errores/)).toBeInTheDocument()
+  })
+
   it('el botón enviar está deshabilitado con texto vacío', async () => {
     montar()
     const enviar = await screen.findByRole('button', { name: 'Enviar' })
