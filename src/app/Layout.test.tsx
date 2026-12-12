@@ -32,6 +32,18 @@ describe('shell', () => {
     expect(secciones.getByRole('link', { name: 'Publicaciones' })).toHaveAttribute('href', '/feed')
   })
 
+  it('el calendario usa un tope de ancho mayor que el resto de las pantallas', async () => {
+    montar('/')
+    await screen.findByRole('heading', { name: 'Calendario' })
+    expect(screen.getByTestId('contenido')).toHaveClass('max-w-[1800px]')
+  })
+
+  it('/feed conserva el tope de siempre', async () => {
+    montar('/feed')
+    await screen.findByRole('heading', { name: 'Publicaciones' })
+    expect(screen.getByTestId('contenido')).toHaveClass('max-w-[1400px]')
+  })
+
   it('la barra se pliega a un riel, se vuelve a abrir y conserva la conversación', async () => {
     montar('/')
     const b = within(await barra())
