@@ -2,6 +2,7 @@ import { Check, ChevronDown, Copy, RefreshCw } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { Link } from '@tanstack/react-router'
 import { Portada } from '@/components/Portada'
 import { Boton } from '@/components/ui/Boton'
 import type { Idea } from '@/domain/types'
@@ -39,6 +40,7 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-b border-hairline pb-5">
         <Campo etiqueta="Red">Instagram</Campo>
         <Campo etiqueta="Formato">{idea.formato}</Campo>
+        {idea.tema && <Campo etiqueta="Tema">{idea.tema.replaceAll('_', ' ')}</Campo>}
         <div className="col-span-2">
           <Campo etiqueta="Día y hora sugeridos">
             <span className="cifra inline-block first-letter:uppercase">{cuando(idea.fecha)}</span>
@@ -133,6 +135,18 @@ export function DetalleIdea({ idea }: { idea: Idea }) {
           ))}
         </ul>
       </details>
+
+      {idea.referenciaId && (
+        <Link
+          to="/"
+          search={(prev) => ({ ...prev, item: idea.referenciaId ?? undefined })}
+          resetScroll={false}
+          className="text-sm font-bold text-accent underline-offset-2 hover:underline"
+        >
+          Ver la publicación en la que se apoya
+        </Link>
+      )}
+      <p className="text-xs text-muted">Leé el copy antes de publicarlo: puede tener errores.</p>
     </div>
   )
 }

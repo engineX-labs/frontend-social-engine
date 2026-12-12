@@ -2,15 +2,17 @@ import { calendarioHandlers } from './calendario'
 import { chatHandlers } from './chat'
 import { contextoHandlers } from './contexto'
 import { feedHandlers } from './feed'
+import { ideasHandlers } from './ideas'
 import { publicacionHandlers } from './publicacion'
 import { registroHandlers } from './registro'
 import { handlersPara } from './index'
 
 describe('handlersPara', () => {
-  it('"todo" simula calendario, feed, publicar, alta, contexto y chat (demo y tests)', () => {
+  it('"todo" simula calendario, feed, ideas, publicar, alta, contexto y chat (demo y tests)', () => {
     expect(handlersPara('todo')).toEqual([
       ...calendarioHandlers,
       ...feedHandlers,
+      ...ideasHandlers,
       ...publicacionHandlers,
       ...registroHandlers,
       ...contextoHandlers,

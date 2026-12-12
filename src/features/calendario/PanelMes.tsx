@@ -5,10 +5,13 @@ import {
   ChevronDown,
   ChevronRight,
   GripVertical,
+  Sparkles,
   RotateCw,
   TriangleAlert,
 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
+import { usePedirIdeas, mensajeDePedirIdeas } from '@/api/ideas'
+import { ideasHabilitadas } from '@/app/ideas'
 import { IconoRed } from '@/components/IconoRed'
 import { Portada } from '@/components/Portada'
 import { PortadaPieza } from '@/components/PortadaPieza'
@@ -380,6 +383,32 @@ function Proximas({
   )
 }
 
+/** «Pedir ideas»: las arma Fidel a pedido (tarda unos segundos). Sin la bandera no se ofrece. */
+function PedirIdeas({ otras }: { otras: boolean }) {
+  const pedir = usePedirIdeas()
+  if (!ideasHabilitadas()) return null
+  const texto = otras ? 'Pedir otras ideas' : 'Pedir ideas'
+  return (
+    <>
+      <Boton
+        tamano="sm"
+        variante={otras ? 'secundario' : 'primario'}
+        disabled={pedir.isPending}
+        aria-busy={pedir.isPending}
+        onClick={() => pedir.mutate()}
+      >
+        <Sparkles className="size-3.5" aria-hidden="true" />
+        {pedir.isPending ? 'Fidel está pensando…' : texto}
+      </Boton>
+      {pedir.isError && (
+        <p role="alert" className="m-0 basis-full text-xs text-danger">
+          {mensajeDePedirIdeas(pedir.error)}
+        </p>
+      )}
+    </>
+  )
+}
+
 /** Las ideas de Fidel para el mes, con las dos primeras a mano. */
 function IdeasDeFidel({
   datos,
@@ -390,7 +419,26 @@ function IdeasDeFidel({
   onItem: (id: string) => void
   onSoloIdeas: () => void
 }) {
-  if (!datos.ideas.length) return null
+  if (!datos.ideas.length) {
+    if (!ideasHabilitadas()) return null
+    return (
+      <section
+        aria-label="Sugerencia de Fidel"
+        className="flex animate-aparecer flex-col gap-2.5 rounded-xl border border-hairline bg-fidel-soft p-3.5"
+      >
+        <h3 className="m-0 flex items-center gap-2.5 text-sm font-extrabold">
+          <AvatarFidel tamano="sm" />
+          <span>Fidel puede armarte ideas para esta semana.</span>
+        </h3>
+        <p className="m-0 text-xs text-muted">
+          Las arma con lo que mejor te funcionó. Leé el copy antes de publicarlo.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <PedirIdeas otras={false} />
+        </div>
+      </section>
+    )
+  }
   const ideas = ideasPorFecha(datos.ideas)
   const n = ideas.length
   return (
@@ -443,6 +491,7 @@ function IdeasDeFidel({
         >
           Hablar con Fidel
         </Link>
+        <PedirIdeas otras />
       </div>
     </section>
   )

@@ -59,6 +59,10 @@ export interface Idea {
   /** Propuestas de copy de Fidel, de la mejor a la menos buena. */
   copyPropuestas: string[]
   porQue: string[]
+  /** Publicación en la que se apoya la idea. */
+  referenciaId?: string | null
+  /** Tema de la lista cerrada del backend (`producto`, `promo`…). */
+  tema?: string | null
 }
 
 export type Item = Publicada | Idea

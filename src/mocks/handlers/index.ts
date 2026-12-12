@@ -3,12 +3,14 @@ import { calendarioHandlers } from './calendario'
 import { chatHandlers } from './chat'
 import { contextoHandlers } from './contexto'
 import { feedHandlers } from './feed'
+import { ideasHandlers } from './ideas'
 import { publicacionHandlers } from './publicacion'
 import { registroHandlers } from './registro'
 
 export const handlers = [
   ...calendarioHandlers,
   ...feedHandlers,
+  ...ideasHandlers,
   ...publicacionHandlers,
   ...registroHandlers,
   ...contextoHandlers,
