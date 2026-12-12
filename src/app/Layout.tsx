@@ -66,6 +66,9 @@ function Marco() {
       ),
   })
 
+  // El calendario aprovecha más ancho que el resto de las pantallas.
+  const enCalendario = useRouterState({ select: (s) => s.location.pathname === '/' })
+
   return (
     <div className="min-h-dvh [--alto-cabecera:3.5rem]">
       <header className="sticky top-0 z-30 flex h-(--alto-cabecera) items-center gap-3 border-b border-hairline bg-glass px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-6">
@@ -132,7 +135,10 @@ function Marco() {
             conPanel && 'min-[1440px]:pr-[464px]!',
           )}
         >
-          <div className="mx-auto max-w-[1400px]">
+          <div
+            className={cn('mx-auto', enCalendario ? 'max-w-[1800px]' : 'max-w-[1400px]')}
+            data-testid="contenido"
+          >
             <Outlet />
           </div>
         </main>
