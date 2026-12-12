@@ -6,7 +6,8 @@
  */
 export type Formato = 'Reel' | 'Carrusel' | 'Foto' | 'Video' | 'Historia'
 /** Los formatos que Fidel sugiere en una idea. */
-export type FormatoIdea = 'Reel' | 'Carrusel' | 'Foto'
+/** «Historia»: `copyPropuestas` trae UN texto para poner dentro de la imagen (la API no deja caption ni link). */
+export type FormatoIdea = 'Reel' | 'Carrusel' | 'Foto' | 'Historia'
 export type Red = 'instagram' | 'tiktok'
 
 export interface Publicada {
