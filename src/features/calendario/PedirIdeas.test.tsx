@@ -50,7 +50,8 @@ afterEach(() => {
 })
 
 describe('Pedir ideas', () => {
-  it('sin la bandera no se ofrece', async () => {
+  it('con la bandera en false no se ofrece', async () => {
+    vi.stubEnv('VITE_IDEAS_HABILITADAS', 'false')
     sinIdeas()
     montar('/')
     await screen.findByRole('heading', { name: /tu mes/i }).catch(() => undefined)
@@ -58,7 +59,6 @@ describe('Pedir ideas', () => {
   })
 
   it('con la bandera y sin ideas ofrece pedirlas, y las pide', async () => {
-    vi.stubEnv('VITE_IDEAS_HABILITADAS', 'true')
     sinIdeas()
     let pedidos = 0
     server.use(
@@ -74,7 +74,6 @@ describe('Pedir ideas', () => {
   })
 
   it('muestra el motivo si el backend lo rechaza', async () => {
-    vi.stubEnv('VITE_IDEAS_HABILITADAS', 'true')
     sinIdeas()
     server.use(
       http.post('*/api/ideas', () =>
