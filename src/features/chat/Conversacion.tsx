@@ -123,6 +123,9 @@ export function Conversacion() {
               contexto={sobre && <ContextoChip itemId={sobre} onQuitar={quitarSobre} />}
             />
           </div>
+          <p className="m-0 mt-2 text-center text-xs text-muted">
+            Fidel es una IA y puede cometer errores. Revisá los datos y los copys antes de publicar.
+          </p>
         </div>
       </div>
     </div>
