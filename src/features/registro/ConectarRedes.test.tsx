@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { StrictMode } from 'react'
 import { irA } from '@/lib/navegar'
 import { fijarRegistro, marcarParaReconectar } from '@/mocks/registro'
@@ -133,6 +133,44 @@ describe('ConectarRedes', () => {
     )
     await waitFor(() => expect(irA).toHaveBeenCalledWith('https://auth.test/fb'))
     expect(pedidos).toEqual([{ plataforma: 'instagram', loginMethod: 'facebook_login' }])
+  })
+
+  it('el acceso por Facebook es una sola línea debajo de la lista, no parte de una red', async () => {
+    montar()
+    const facebook = await screen.findByRole('button', {
+      name: /vinculado a una página de Facebook/,
+    })
+    expect(facebook.closest('li')).toBeNull()
+    const lista = screen.getByRole('list', { name: 'Tus redes' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('las dos redes se ven igual: nombre, «Sin conectar» y un botón «Conectar»', async () => {
+    montar()
+    const instagram = await screen.findByRole('button', { name: 'Conectar Instagram' })
+    const tiktok = screen.getByRole('button', { name: 'Conectar TikTok' })
+    expect(screen.getAllByText('Sin conectar')).toHaveLength(2)
+    expect(instagram).toHaveTextContent(/^Conectar$/)
+    expect(tiktok).toHaveTextContent(/^Conectar$/)
+  })
+
+  it('mientras abre la red marca el botón tocado y bloquea el otro', async () => {
+    server.use(
+      http.post('*/api/onboarding/connect', async () => {
+        await delay('infinite')
+        return HttpResponse.json({})
+      }),
+    )
+    montar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Instagram' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Conectar Instagram' })).toHaveAttribute(
+        'aria-busy',
+        'true',
+      ),
+    )
+    expect(screen.getByRole('button', { name: 'Conectar TikTok' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Conectar TikTok' })).not.toHaveAttribute('aria-busy')
   })
 
   it('una red que hay que reconectar ofrece reconectarla con su id', async () => {

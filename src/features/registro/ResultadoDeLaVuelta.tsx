@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { CircleCheck, Info, Loader2 } from 'lucide-react'
 import type { ResultadoConexion } from '@/api/onboarding'
 import { EstadoError } from '@/components/estados'
 import { mensajeDe } from './useAsistente'
@@ -48,12 +48,14 @@ export function ResultadoDeLaVuelta({
   const texto = resultado ? textoDe(resultado) : cancelada ? CANCELADA : null
   if (!texto) return null
   const bien = resultado?.status === 'connected' && !resultado.detalle
+  const Icono = bien ? CircleCheck : Info
   return (
     <p
       role="status"
-      className={`m-0 rounded-lg border border-line bg-raised px-4 py-3 text-sm ${bien ? 'text-success' : ''}`}
+      className={`m-0 flex items-start gap-2 rounded-lg border border-line bg-raised px-4 py-3 text-sm ${bien ? 'text-success' : ''}`}
     >
-      {texto}
+      <Icono className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>{texto}</span>
     </p>
   )
 }

@@ -132,6 +132,8 @@ describe('ConectarRedes: resolver un intento', () => {
       expect(
         await screen.findByRole('group', { name: '¿Qué cuenta querés conectar?' }),
       ).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Elegí la cuenta' })).toBeVisible()
+      expect(screen.queryByRole('button', { name: 'Conectar Instagram' })).toBeNull()
       const boton = screen.getByRole('button', { name: 'Conectar esta cuenta' })
       expect(boton).toBeDisabled()
       await userEvent.click(screen.getByRole('radio', { name: /Casa Álamo Tienda/ }))
@@ -139,6 +141,7 @@ describe('ConectarRedes: resolver un intento', () => {
       expect(await screen.findByText('Listo: conectamos tu red.')).toBeInTheDocument()
       expect(screen.queryByRole('group')).toBeNull()
       expect(await screen.findByRole('button', { name: 'Ir al calendario' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Conectá tus redes' })).toBeVisible()
     })
 
     it('si la elección falla lo dice y deja elegir de nuevo', async () => {
