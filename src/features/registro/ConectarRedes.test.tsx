@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { StrictMode } from 'react'
@@ -61,6 +61,49 @@ describe('ConectarRedes', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar Instagram' }))
     await waitFor(() => expect(irA).toHaveBeenCalledWith('https://auth.test/ig'))
     expect(pedidos).toEqual([{ plataforma: 'instagram' }])
+  })
+
+  /** El navegador restaura la página tal como quedó cuando se vuelve con «Atrás». */
+  function volverConAtras(persisted: boolean) {
+    const evento = new Event('pageshow')
+    Object.defineProperty(evento, 'persisted', { value: persisted })
+    act(() => void window.dispatchEvent(evento))
+  }
+
+  it('volver con «Atrás» desde la red deja conectar de nuevo y avisa que no se conectó', async () => {
+    espiarConexion(salida('https://auth.test/ig'))
+    server.use(
+      http.get('*/api/onboarding/callback', () =>
+        HttpResponse.json({
+          status: 'awaiting_authorization',
+          nuevas: 0,
+          redes: [],
+          opciones: [],
+          detalle: 'No se conectó la red: cancelaste.',
+        }),
+      ),
+    )
+    montar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Instagram' }))
+    await waitFor(() => expect(irA).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: 'Conectar TikTok' })).toBeDisabled()
+
+    volverConAtras(true)
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Conectar TikTok' })).toBeEnabled(),
+    )
+    expect(screen.getByRole('button', { name: 'Conectar Instagram' })).toBeEnabled()
+    expect(await screen.findByText('No se conectó la red: cancelaste.')).toBeInTheDocument()
+  })
+
+  it('una carga normal de la página no toca la conexión en curso', async () => {
+    espiarConexion(salida('https://auth.test/ig'))
+    montar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Instagram' }))
+    await waitFor(() => expect(irA).toHaveBeenCalled())
+    volverConAtras(false)
+    expect(screen.getByRole('button', { name: 'Conectar TikTok' })).toBeDisabled()
   })
 
   it('si no hace falta salir de la app, resuelve el intento ahí mismo', async () => {
