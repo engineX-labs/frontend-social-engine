@@ -27,6 +27,11 @@ export function Entrada({
   // limpia el rastro.
   const [retorno] = useState(leerRetorno)
   const [retornoVisto, setRetornoVisto] = useState(false)
+  // El estado con el que se volvió del OAuth: conectar la primera red completa el onboarding, pero
+  // eso no la vuelve una reconexión (que no habla de pasos).
+  const [estadoAlVolver, setEstadoAlVolver] = useState<ComercioPropio['estado'] | null>(null)
+  const estadoActual = yo.data?.comercio?.estado
+  if (retorno && estadoActual && !estadoAlVolver) setEstadoAlVolver(estadoActual)
 
   if (yo.isPending) return <Cargando />
   if (yo.isError)
@@ -42,15 +47,16 @@ export function Entrada({
   const comercio = yo.data.comercio
   if (!comercio)
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={1}>
         <Bienvenida />
       </PantallaEntrada>
     )
 
-  // Volviendo del OAuth: se muestra el resultado aunque el onboarding ya esté completo.
+  // Volviendo del OAuth: se muestra el resultado aunque el onboarding ya esté completo. Si ya lo
+  // estaba al volver, es una reconexión desde el calendario y no tiene sentido hablar de pasos.
   if (retorno && !retornoVisto)
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={(estadoAlVolver ?? comercio.estado) === 'completed' ? undefined : 3}>
         <ConectarRedes retorno={retorno} onContinuar={() => setRetornoVisto(true)} />
       </PantallaEntrada>
     )
@@ -69,13 +75,13 @@ function SegunEstado({ comercio, children }: { comercio: ComercioPropio; childre
 
   if (comercio.estado === 'pending_approval')
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={3}>
         <CuentaPendiente nombre={comercio.nombre} />
       </PantallaEntrada>
     )
   if (asistente)
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={3}>
         <ConectarRedes onContinuar={() => setAsistente(false)} />
       </PantallaEntrada>
     )

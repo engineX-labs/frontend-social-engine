@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { Opcion } from '@/api/onboarding'
 import { Boton } from '@/components/ui/Boton'
+import { OPCION } from '@/features/contexto/estilos'
+import { cn } from '@/lib/utils'
+import { BarraDeAcciones } from './BarraDeAcciones'
 
 /** Cuando el acceso alcanza varias páginas o perfiles, la persona elige cuál conectar. */
 export function SelectorDeCuenta({
@@ -19,14 +22,18 @@ export function SelectorDeCuenta({
         e.preventDefault()
         if (elegida) onElegir(elegida)
       }}
-      className="flex flex-col gap-3"
+      className="flex flex-1 flex-col gap-4"
     >
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-base font-bold">¿Qué cuenta querés conectar?</legend>
+        {/* El título de la pantalla («Elegí la cuenta») ya lo dice a la vista. */}
+        <legend className="sr-only">¿Qué cuenta querés conectar?</legend>
         {opciones.map((opcion) => (
           <label
             key={opcion.id}
-            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line bg-raised p-3 has-checked:border-accent"
+            className={cn(
+              OPCION,
+              'min-h-12 border-line bg-raised font-normal has-checked:border-accent',
+            )}
           >
             <input
               type="radio"
@@ -45,14 +52,17 @@ export function SelectorDeCuenta({
           </label>
         ))}
       </fieldset>
-      <Boton
-        type="submit"
-        variante="primario"
-        disabled={!elegida || ocupado}
-        className="self-start"
-      >
-        {ocupado ? 'Conectando…' : 'Conectar esta cuenta'}
-      </Boton>
+      <BarraDeAcciones>
+        <Boton
+          type="submit"
+          variante="primario"
+          tamano="lg"
+          disabled={!elegida || ocupado}
+          className="flex-1"
+        >
+          {ocupado ? 'Conectando…' : 'Conectar esta cuenta'}
+        </Boton>
+      </BarraDeAcciones>
     </form>
   )
 }

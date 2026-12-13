@@ -3,17 +3,18 @@ import { EstadoError } from '@/components/estados'
 import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
 import type { Red } from '@/domain/types'
-import { FilaDeRed } from './FilaDeRed'
+import { BarraDeAcciones } from './BarraDeAcciones'
+import { FilaDeRed, ListaAgrupada } from './FilaDeRed'
+import { PLATAFORMAS } from './plataformas'
 import { ResultadoDeLaVuelta } from './ResultadoDeLaVuelta'
 import type { Retorno } from './retorno'
 import { SelectorDeCuenta } from './SelectorDeCuenta'
 import { mensajeDe, useAsistente } from './useAsistente'
 
-const PLATAFORMAS: readonly Red[] = ['instagram', 'tiktok']
-
 /**
  * El asistente «Conectá tus redes»: conecta Instagram y TikTok y reconecta las que hay que volver a
- * autorizar. Con `retorno` se está volviendo del OAuth y muestra cómo terminó.
+ * autorizar. Con `retorno` se está volviendo del OAuth y muestra cómo terminó. Si el acceso alcanza
+ * varias cuentas, la elección reemplaza a la lista («Elegí la cuenta»).
  */
 export function ConectarRedes({
   retorno = null,
@@ -25,26 +26,30 @@ export function ConectarRedes({
 }) {
   const asistente = useAsistente(retorno)
   const lista = asistente.estado.data?.redes ?? []
+  const eligiendo = asistente.resultado?.status === 'awaiting_selection'
 
   return (
-    <section aria-labelledby="titulo-redes" className="flex w-full flex-col gap-5">
-      <header className="flex flex-col gap-2">
+    <section aria-labelledby="titulo-redes" className="flex w-full flex-1 flex-col gap-4">
+      <header className="flex flex-col gap-1">
         <h1 id="titulo-redes" className="m-0 text-2xl font-extrabold tracking-tight">
-          Conectá tus redes
+          {eligiendo ? 'Elegí la cuenta' : 'Conectá tus redes'}
         </h1>
         <p className="m-0 text-sm text-muted">
-          Te llevamos a la página de la red para que des el permiso y volvés acá. Después vas a ver
-          tu calendario.
+          {eligiendo
+            ? 'Tu acceso alcanza varias cuentas. Elegí cuál conectar.'
+            : 'Conectá al menos una. La otra la podés sumar después.'}
         </p>
       </header>
 
       <ComoTermino asistente={asistente} retorno={retorno} />
-      <Redes asistente={asistente} />
+      {!eligiendo && <Redes asistente={asistente} />}
 
-      {onContinuar && lista.some((r) => r.estado === 'conectada') && (
-        <Boton variante="primario" onClick={onContinuar} className="self-start">
-          Ir al calendario
-        </Boton>
+      {!eligiendo && onContinuar && lista.some((r) => r.estado === 'conectada') && (
+        <BarraDeAcciones>
+          <Boton variante="primario" tamano="lg" className="flex-1" onClick={onContinuar}>
+            Ir al calendario
+          </Boton>
+        </BarraDeAcciones>
       )}
     </section>
   )
@@ -66,6 +71,11 @@ function ComoTermino({ asistente, retorno }: { asistente: Asistente; retorno: Re
         cancelada={Boolean(retorno?.error && !retorno.conexionId)}
         onReintentar={() => void vuelta.refetch()}
       />
+      {completar.isError && (
+        <p role="alert" className="m-0 text-sm text-danger">
+          {mensajeDe(completar.error, 'No pudimos conectar esa cuenta. Probá de nuevo.')}
+        </p>
+      )}
       {resultado?.status === 'awaiting_selection' && (
         <SelectorDeCuenta
           opciones={resultado.opciones}
@@ -73,18 +83,13 @@ function ComoTermino({ asistente, retorno }: { asistente: Asistente; retorno: Re
           onElegir={asistente.elegir}
         />
       )}
-      {completar.isError && (
-        <p role="alert" className="m-0 text-sm text-danger">
-          {mensajeDe(completar.error, 'No pudimos conectar esa cuenta. Probá de nuevo.')}
-        </p>
-      )}
     </>
   )
 }
 
 /** Instagram y TikTok con su botón, y el error al abrir la conexión. */
 function Redes({ asistente }: { asistente: Asistente }) {
-  const { estado, conectar } = asistente
+  const { estado, conectar, ocupado } = asistente
   if (estado.isPending)
     return (
       <div role="status" aria-label="Cargando tus redes" className="flex flex-col gap-3">
@@ -103,7 +108,8 @@ function Redes({ asistente }: { asistente: Asistente }) {
     <>
       <ListaDeRedes
         redes={estado.data.redes}
-        ocupado={asistente.ocupado}
+        ocupado={ocupado}
+        conectando={ocupado ? conectar.variables?.plataforma : undefined}
         onConectar={asistente.empezar}
       />
       {conectar.isError && (
@@ -118,38 +124,39 @@ function Redes({ asistente }: { asistente: Asistente }) {
 function ListaDeRedes({
   redes,
   ocupado,
+  conectando,
   onConectar,
 }: {
   redes: RedDeConexion[]
   ocupado: boolean
+  conectando: Red | undefined
   onConectar: Asistente['empezar']
 }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0">
-      {PLATAFORMAS.map((plataforma) => {
-        const red = redes.find((r) => r.plataforma === plataforma)
-        return (
-          <li key={plataforma} className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
+      <ListaAgrupada etiqueta="Tus redes">
+        {PLATAFORMAS.map((plataforma) => (
+          <li key={plataforma}>
             <FilaDeRed
               plataforma={plataforma}
-              red={red}
+              red={redes.find((r) => r.plataforma === plataforma)}
               ocupado={ocupado}
+              conectando={conectando === plataforma}
               onConectar={(previa) => onConectar({ plataforma, reconectarRedId: previa?.id })}
             />
-            {plataforma === 'instagram' && !red && (
-              <Boton
-                variante="fantasma"
-                tamano="sm"
-                className="self-start"
-                disabled={ocupado}
-                onClick={() => onConectar({ plataforma, loginMethod: 'facebook_login' })}
-              >
-                Mi Instagram está vinculado a una página de Facebook
-              </Boton>
-            )}
           </li>
-        )
-      })}
-    </ul>
+        ))}
+      </ListaAgrupada>
+      {!redes.some((r) => r.plataforma === 'instagram') && (
+        <Boton
+          variante="fantasma"
+          className="-ml-4 self-start text-left whitespace-normal"
+          disabled={ocupado}
+          onClick={() => onConectar({ plataforma: 'instagram', loginMethod: 'facebook_login' })}
+        >
+          ¿Tu Instagram está vinculado a una página de Facebook?
+        </Boton>
+      )}
+    </div>
   )
 }

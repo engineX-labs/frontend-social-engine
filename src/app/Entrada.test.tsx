@@ -89,7 +89,7 @@ describe('Entrada: un usuario sin comercio', () => {
     const usuario = userEvent.setup()
     await usuario.type(await screen.findByLabelText('Nombre de la marca o proyecto'), 'Sol')
     await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText('No pudimos crear tu comercio. Probá de nuevo.')).toBeVisible()
+    expect(await screen.findByText('No pudimos guardar el nombre. Probá de nuevo.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled()
   })
 })
