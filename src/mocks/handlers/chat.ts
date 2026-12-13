@@ -42,8 +42,17 @@ function respuestaGenerica(pregunta: string): string {
   return `Puedo mirar tus publicaciones y decirte qué te rindió mejor, a qué hora conviene publicar o qué formato funciona más. Probá con alguna de esas preguntas. Por ahora tu mediana de alcance es ${num(r.medianaAlcance)}. Ojo: yo analizo y sugiero, no publico ni programo nada.`
 }
 
+/** «Armame ideas», «generá ideas para la semana»: Fidel las genera y avisa al front con `ideasGeneradas`. */
+export const pideGenerarIdeas = (p: PeticionChat) =>
+  !p.itemId &&
+  /\b(arm\w*|gener\w*|dame|dame otras)\b.*\bideas\b/i.test(
+    p.mensajes.findLast((m) => m.rol === 'usuario')?.texto ?? '',
+  )
+
 export function respuestaMock(p: PeticionChat): string {
   const pregunta = p.mensajes.findLast((m) => m.rol === 'usuario')?.texto ?? ''
+  if (pideGenerarIdeas(p))
+    return 'Listo, armé tus ideas de la semana: 3 para el feed y 2 historias. Ya están en tu calendario. Las historias llevan un texto corto para poner en la imagen; el link se agrega a mano en la app.'
   const item = p.itemId ? buscarItem(p.itemId) : null
   if (item) return respuestaDeItem(item)
   if (p.itemId) return 'No encuentro esa publicación en el calendario. ¿Probás abrirla de nuevo?'
@@ -93,7 +102,11 @@ export const chatHandlers = [
             control.enqueue(
               evento(JSON.stringify({ detalle: 'Fidel se cortó. Probá de nuevo.' }), 'error'),
             )
-          else control.enqueue(evento('[DONE]'))
+          else {
+            if (pideGenerarIdeas(peticion))
+              control.enqueue(evento(JSON.stringify({ ideasGeneradas: true })))
+            control.enqueue(evento('[DONE]'))
+          }
           control.close()
         } catch {
           // El consumidor canceló el stream: no hay a quién avisarle.

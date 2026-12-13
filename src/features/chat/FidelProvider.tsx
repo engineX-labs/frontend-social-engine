@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { yoQuery } from '@/api/registro'
@@ -46,7 +46,13 @@ export function FidelProvider({ children }: { children: ReactNode }) {
       s.location.pathname === '/' ? (s.location.search as CalendarioSearch).fidel : undefined,
   })
 
-  const chat = useChat({ itemId: sobre, clave })
+  const cliente = useQueryClient()
+  // Si Fidel arma las ideas de la semana, el calendario las muestra sin recargar.
+  const alGenerarIdeas = useCallback(
+    () => void cliente.invalidateQueries({ queryKey: ['calendario'] }),
+    [cliente],
+  )
+  const chat = useChat({ itemId: sobre, clave, alGenerarIdeas })
   // En escritorio la barra arranca abierta la primera vez: Fidel es lo que se viene a ver.
   const [fija, setFija] = useState(() => leer(CLAVE_ABIERTO) !== '0')
   const [hoja, setHoja] = useState(false)

@@ -25,15 +25,21 @@ function aPeticion(historial: MensajeChat[]): { mensajes: MensajeApi[]; itemId?:
 }
 
 /** `clave`: dónde se guarda la conversación en este navegador (`null`: no se guarda). */
-export function useChat({ itemId, clave = null }: { itemId?: string; clave?: string | null } = {}) {
+export function useChat({
+  itemId,
+  clave = null,
+  alGenerarIdeas,
+}: { itemId?: string; clave?: string | null; alGenerarIdeas?: () => void } = {}) {
   const [mensajes, setMensajes] = useState<MensajeChat[]>(() => cargarConversacion(clave))
   const [estado, setEstado] = useState<EstadoChat>('reposo')
   const refMensajes = useRef<MensajeChat[]>(mensajes)
   const refAbort = useRef<AbortController | null>(null)
   const refItem = useRef(itemId)
+  const refGeneroIdeas = useRef(alGenerarIdeas)
   useEffect(() => {
     refItem.current = itemId
-  }, [itemId])
+    refGeneroIdeas.current = alGenerarIdeas
+  }, [itemId, alGenerarIdeas])
 
   const aplicar = useCallback((fn: (prev: MensajeChat[]) => MensajeChat[]) => {
     refMensajes.current = fn(refMensajes.current)
@@ -51,7 +57,9 @@ export function useChat({ itemId, clave = null }: { itemId?: string; clave?: str
       aplicar(() => [...historial, { id: idFidel, rol: 'fidel', texto: '', estado: 'streaming' }])
       setEstado('esperando')
       try {
-        for await (const delta of streamChat(aPeticion(historial), control.signal)) {
+        for await (const delta of streamChat(aPeticion(historial), control.signal, () =>
+          refGeneroIdeas.current?.(),
+        )) {
           setEstado('respondiendo')
           aplicar((prev) =>
             prev.map((m) => (m.id === idFidel ? { ...m, texto: m.texto + delta } : m)),
