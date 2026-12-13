@@ -1,6 +1,6 @@
 # Onboarding pensado para el celular — diseño
 
-13/12/2026. Afecta solo al frontend: pantallas de la entrada, sin cambios de flujo ni de backend.
+13/12/2026. **Implementado** en `feature/onboarding-movil` (plan: `plans/onboarding-movil-plan.md`). Afecta solo al frontend: pantallas de la entrada, sin cambios de flujo ni de backend.
 
 ## Para qué
 
