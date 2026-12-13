@@ -16,13 +16,13 @@ export function PasoCuestionario({ comercio, children }: PropsDePaso) {
   const [actualizando, setActualizando] = useState(false)
   if (actualizando)
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={2}>
         <PantallaGuardando />
       </PantallaEntrada>
     )
   if (comercio.contexto !== 'pendiente' || terminado) return children
   return (
-    <PantallaEntrada>
+    <PantallaEntrada paso={2}>
       <Cuestionario
         onTerminar={() => {
           // La carga sigue hasta que llegue el estado nuevo de la cuenta: sin saltos en el medio.

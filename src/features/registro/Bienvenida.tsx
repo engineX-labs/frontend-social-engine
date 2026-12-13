@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { useCrearComercio } from '@/api/registro'
 import { Boton } from '@/components/ui/Boton'
+import { BarraDeAcciones } from './BarraDeAcciones'
 import { NOMBRE_COMERCIO_MAX } from '@/domain/registro'
 
 const esquema = z.object({
@@ -24,19 +25,19 @@ export function Bienvenida() {
   } = useForm<Valores>({ resolver: zodResolver(esquema), defaultValues: { nombre: '' } })
 
   return (
-    <section aria-labelledby="titulo-bienvenida" className="flex flex-col gap-5">
+    <section aria-labelledby="titulo-bienvenida" className="flex flex-1 flex-col gap-4">
       <header className="flex flex-col gap-2">
         <h1 id="titulo-bienvenida" className="m-0 text-2xl font-extrabold tracking-tight">
           Te damos la bienvenida
         </h1>
         <p className="m-0 text-sm text-muted">
-          Para empezar, contanos cómo se llama tu comercio. Después conectás tus redes.
+          ¿Cómo se llama tu marca o proyecto? Después conectás tus redes.
         </p>
       </header>
       <form
         noValidate
         onSubmit={handleSubmit(({ nombre }) => crear.mutate(nombre))}
-        className="flex flex-col gap-4"
+        className="flex flex-1 flex-col gap-4"
       >
         <div className="flex flex-col gap-1.5">
           <label htmlFor="nombre-comercio" className="text-sm font-semibold">
@@ -46,9 +47,10 @@ export function Bienvenida() {
             id="nombre-comercio"
             type="text"
             autoComplete="organization"
+            enterKeyHint="go"
             aria-invalid={errors.nombre ? true : undefined}
             aria-describedby={errors.nombre ? 'error-nombre' : undefined}
-            className="min-h-11 rounded-md border border-line bg-inset px-3 text-sm text-ink"
+            className="min-h-11 rounded-md border border-line bg-inset px-3 text-base text-ink"
             {...register('nombre')}
           />
           {errors.nombre && (
@@ -59,12 +61,20 @@ export function Bienvenida() {
         </div>
         {crear.isError && (
           <p role="alert" className="m-0 text-sm text-danger">
-            No pudimos crear tu comercio. Probá de nuevo.
+            No pudimos guardar el nombre. Probá de nuevo.
           </p>
         )}
-        <Boton type="submit" variante="primario" disabled={crear.isPending} className="self-start">
-          {crear.isPending ? 'Creando…' : 'Continuar'}
-        </Boton>
+        <BarraDeAcciones>
+          <Boton
+            type="submit"
+            variante="primario"
+            tamano="lg"
+            disabled={crear.isPending}
+            className="flex-1"
+          >
+            {crear.isPending ? 'Guardando…' : 'Continuar'}
+          </Boton>
+        </BarraDeAcciones>
       </form>
     </section>
   )

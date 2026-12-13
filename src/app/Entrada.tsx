@@ -42,15 +42,16 @@ export function Entrada({
   const comercio = yo.data.comercio
   if (!comercio)
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={1}>
         <Bienvenida />
       </PantallaEntrada>
     )
 
-  // Volviendo del OAuth: se muestra el resultado aunque el onboarding ya esté completo.
+  // Volviendo del OAuth: se muestra el resultado aunque el onboarding ya esté completo (en ese caso
+  // es una reconexión desde el calendario y no tiene sentido hablar de pasos).
   if (retorno && !retornoVisto)
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={comercio.estado === 'completed' ? undefined : 3}>
         <ConectarRedes retorno={retorno} onContinuar={() => setRetornoVisto(true)} />
       </PantallaEntrada>
     )
@@ -69,13 +70,13 @@ function SegunEstado({ comercio, children }: { comercio: ComercioPropio; childre
 
   if (comercio.estado === 'pending_approval')
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={3}>
         <CuentaPendiente nombre={comercio.nombre} />
       </PantallaEntrada>
     )
   if (asistente)
     return (
-      <PantallaEntrada>
+      <PantallaEntrada paso={3}>
         <ConectarRedes onContinuar={() => setAsistente(false)} />
       </PantallaEntrada>
     )
