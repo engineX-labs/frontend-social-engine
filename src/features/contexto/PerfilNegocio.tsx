@@ -6,6 +6,7 @@ import { EstadoError } from '@/components/estados'
 import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
 import { textoDeRespuesta, type Contexto } from '@/domain/contexto'
+import { TusRedes } from '@/features/registro/TusRedes'
 import { EncabezadoMarca } from './EncabezadoMarca'
 import { FormularioRespuestas } from './FormularioRespuestas'
 import { PerfilMarca } from './PerfilMarca'
@@ -15,6 +16,7 @@ export function PerfilNegocio({ intervaloMs }: { intervaloMs?: number }) {
   return (
     <div className="mx-auto grid max-w-3xl gap-10 pb-8">
       <EncabezadoMarca />
+      <TusRedes />
       <Respuestas />
       <PerfilMarca intervaloMs={intervaloMs} />
     </div>
