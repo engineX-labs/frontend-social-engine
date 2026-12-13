@@ -37,6 +37,16 @@ describe('Entrada: en qué paso está', () => {
     expect(screen.getByText('Paso 2 de 3')).toBeVisible()
   })
 
+  it('conectar la primera red no borra el paso aunque la cuenta quede completa', async () => {
+    fijarRegistro('ready_for_oauth')
+    const { conexionId } = conectar({ plataforma: 'instagram' })
+    window.history.replaceState(null, '', `/?conexion=${conexionId}`)
+    montar()
+    expect(await screen.findByText('Listo: conectamos tu red.')).toBeVisible()
+    await screen.findByRole('button', { name: 'Ir al calendario' })
+    expect(screen.getByText('Paso 3 de 3')).toBeVisible()
+  })
+
   it('volver de una reconexión con la cuenta completa no muestra pasos', async () => {
     fijarRegistro('completed')
     marcarParaReconectar('instagram')

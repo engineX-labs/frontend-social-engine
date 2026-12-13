@@ -2,7 +2,8 @@ import { Clock } from 'lucide-react'
 import { useYo } from '@/api/registro'
 import { Boton } from '@/components/ui/Boton'
 import { BarraDeAcciones } from './BarraDeAcciones'
-import { FilaVisual, ListaAgrupada, PLATAFORMAS } from './FilaDeRed'
+import { FilaVisual, ListaAgrupada } from './FilaDeRed'
+import { PLATAFORMAS } from './plataformas'
 
 /** Registrado pero sin aprobar: las integraciones quedan bloqueadas hasta que habilitemos la cuenta. */
 export function CuentaPendiente({ nombre }: { nombre: string }) {

@@ -6,7 +6,8 @@ import { Boton } from '@/components/ui/Boton'
 /** Cuántos pasos tiene la entrada: tu marca, las preguntas y tus redes. */
 const PASOS = 3
 
-const LATERALES = 'pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]'
+const LATERALES =
+  'pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]'
 
 /**
  * El marco de las pantallas de antes del calendario, pensado para el celular: barra superior con la
@@ -32,7 +33,7 @@ export function PantallaEntrada({ paso, children }: { paso?: 1 | 2 | 3; children
         </div>
       </header>
       <main
-        className={`mx-auto flex w-full max-w-[520px] flex-1 animate-aparecer flex-col pt-4 sm:pt-10 ${LATERALES}`}
+        className={`mx-auto flex w-full max-w-[520px] flex-1 animate-aparecer flex-col pt-4 lg:pt-10 ${LATERALES}`}
       >
         {children}
       </main>

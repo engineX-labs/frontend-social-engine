@@ -27,6 +27,11 @@ export function Entrada({
   // limpia el rastro.
   const [retorno] = useState(leerRetorno)
   const [retornoVisto, setRetornoVisto] = useState(false)
+  // El estado con el que se volvió del OAuth: conectar la primera red completa el onboarding, pero
+  // eso no la vuelve una reconexión (que no habla de pasos).
+  const [estadoAlVolver, setEstadoAlVolver] = useState<ComercioPropio['estado'] | null>(null)
+  const estadoActual = yo.data?.comercio?.estado
+  if (retorno && estadoActual && !estadoAlVolver) setEstadoAlVolver(estadoActual)
 
   if (yo.isPending) return <Cargando />
   if (yo.isError)
@@ -47,11 +52,11 @@ export function Entrada({
       </PantallaEntrada>
     )
 
-  // Volviendo del OAuth: se muestra el resultado aunque el onboarding ya esté completo (en ese caso
-  // es una reconexión desde el calendario y no tiene sentido hablar de pasos).
+  // Volviendo del OAuth: se muestra el resultado aunque el onboarding ya esté completo. Si ya lo
+  // estaba al volver, es una reconexión desde el calendario y no tiene sentido hablar de pasos.
   if (retorno && !retornoVisto)
     return (
-      <PantallaEntrada paso={comercio.estado === 'completed' ? undefined : 3}>
+      <PantallaEntrada paso={(estadoAlVolver ?? comercio.estado) === 'completed' ? undefined : 3}>
         <ConectarRedes retorno={retorno} onContinuar={() => setRetornoVisto(true)} />
       </PantallaEntrada>
     )

@@ -4,7 +4,8 @@ import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
 import type { Red } from '@/domain/types'
 import { BarraDeAcciones } from './BarraDeAcciones'
-import { FilaDeRed, ListaAgrupada, PLATAFORMAS } from './FilaDeRed'
+import { FilaDeRed, ListaAgrupada } from './FilaDeRed'
+import { PLATAFORMAS } from './plataformas'
 import { ResultadoDeLaVuelta } from './ResultadoDeLaVuelta'
 import type { Retorno } from './retorno'
 import { SelectorDeCuenta } from './SelectorDeCuenta'
@@ -149,7 +150,7 @@ function ListaDeRedes({
       {!redes.some((r) => r.plataforma === 'instagram') && (
         <Boton
           variante="fantasma"
-          className="-ml-3 self-start text-left whitespace-normal"
+          className="-ml-4 self-start text-left whitespace-normal"
           disabled={ocupado}
           onClick={() => onConectar({ plataforma: 'instagram', loginMethod: 'facebook_login' })}
         >

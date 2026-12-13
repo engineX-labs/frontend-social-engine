@@ -7,9 +7,6 @@ import type { Red } from '@/domain/types'
 import { NOMBRE_RED } from '@/lib/redes'
 import { cn } from '@/lib/utils'
 
-/** Las redes que se conectan en la entrada, siempre en este orden. */
-export const PLATAFORMAS: readonly Red[] = ['instagram', 'tiktok']
-
 /** Una sola tarjeta con las filas separadas por una línea (como un listado de ajustes). */
 export function ListaAgrupada({ children, etiqueta }: { children: ReactNode; etiqueta?: string }) {
   return (
