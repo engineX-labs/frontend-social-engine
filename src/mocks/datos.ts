@@ -119,6 +119,7 @@ export const PUBLICADAS: Publicada[] = conRendimiento(PUBLICADAS_BASE, resumenGl
 )
 
 const COPY: Record<FormatoIdea, string[]> = {
+  Historia: ['Lo nuevo ya está en el local'],
   Reel: [
     'Mirá cómo cambia este look en diez segundos. Guardalo para tu próxima salida.',
     'Una prenda, tres formas de usarla. ¿Con cuál te quedás?',
@@ -165,6 +166,21 @@ export const IDEAS: Idea[] = IDEAS_RAW.map((r, i) => ({
   ideaPortada: r[4],
   copyPropuestas: COPY[r[3]],
   porQue: porQue(r[3], r[1]),
+}))
+
+/** Las 2 historias que el backend suma a las 3 ideas al pedirlas (no están en el calendario de ejemplo). */
+export const IDEAS_HISTORIA: Idea[] = [
+  [18, 11, 'Foto de la prenda más pedida, sola y con luz natural.'],
+  [21, 18, 'Un video corto de la vidriera, sin cortes.'],
+].map(([dia, hora, portada], i) => ({
+  tipo: 'idea' as const,
+  id: `idea-historia-${i + 1}`,
+  red: 'instagram' as const,
+  fecha: fechaDemo(11, dia as number, hora as number, 0),
+  formato: 'Historia' as const,
+  ideaPortada: portada as string,
+  copyPropuestas: COPY.Historia,
+  porQue: porQue('Reel', hora as number).slice(0, 2),
 }))
 
 export function calendarioDelMes(mes: string): CalendarioMes {
