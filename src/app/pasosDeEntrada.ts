@@ -11,8 +11,8 @@ import { PasoCuestionario } from '@/features/contexto/PasoCuestionario'
  * corresponde, y `Entrada` no necesita saber nada de él.
  *
  * Orden de la entrada: bienvenida (nombre) → **pasos extra, en el orden de la lista** → pantalla
- * según el estado del comercio (`en_preparacion` / `sin_redes`) → calendario. Los pasos van antes
- * de «en preparación» a propósito: se pueden completar mientras se prepara la cuenta.
+ * según el estado del comercio (`pending_approval` / `ready_for_oauth`) → calendario. Los pasos van antes
+ * de «pendiente de habilitación» a propósito: se pueden completar mientras se habilita la cuenta.
  *
  * Hoy el único paso es el cuestionario de contexto (`features/contexto/PasoCuestionario.tsx`).
  * Para sumar otro: crear su componente con esta forma y agregarlo a `PASOS_DE_ENTRADA`.

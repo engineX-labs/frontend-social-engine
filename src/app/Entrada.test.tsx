@@ -2,22 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { irA } from '@/lib/navegar'
-import { marcarConexionEnCurso } from '@/features/registro/retorno'
-import {
-  cargarCuentaDeZernio,
-  fijarRegistro,
-  iniciarConexion,
-  marcarParaReconectar,
-} from '@/mocks/registro'
+import { conectar } from '@/mocks/onboarding'
+import { fijarRegistro, marcarParaReconectar } from '@/mocks/registro'
 import { server } from '@/mocks/server'
 import { clerkPrueba } from '@/test/clerk'
 import { Acceso } from './Acceso'
 import { Entrada } from './Entrada'
 import { guardarContexto } from '@/mocks/contexto'
 import { PASOS_DE_ENTRADA, type PasoDeEntrada } from './pasosDeEntrada'
-
-vi.mock('@/lib/navegar', () => ({ irA: vi.fn() }))
 
 function montar(pasos: readonly PasoDeEntrada[] = []) {
   const consultas = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -65,13 +57,13 @@ describe('Entrada: un usuario sin comercio', () => {
     expect(pedidos).toBe(0)
   })
 
-  it('crea el comercio con el nombre (sin espacios de más) y pasa a «preparando tu cuenta»', async () => {
+  it('crea el comercio con el nombre (sin espacios de más) y queda pendiente de habilitación', async () => {
     let cuerpo: unknown
     server.use(
       http.post('*/api/comercio', async ({ request }) => {
         cuerpo = await request.clone().json()
         return HttpResponse.json(
-          { id: 'c1', nombre: 'Panadería Sol', estado: 'en_preparacion' },
+          { id: 'c1', nombre: 'Panadería Sol', estado: 'pending_approval' },
           { status: 201 },
         )
       }),
@@ -84,7 +76,7 @@ describe('Entrada: un usuario sin comercio', () => {
     )
     await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(
-      await screen.findByRole('heading', { name: 'Estamos preparando tu cuenta' }),
+      await screen.findByRole('heading', { name: 'Cuenta pendiente de habilitación' }),
     ).toBeVisible()
     expect(cuerpo).toEqual({ nombre: 'Panadería Sol' })
   })
@@ -97,36 +89,14 @@ describe('Entrada: un usuario sin comercio', () => {
     const usuario = userEvent.setup()
     await usuario.type(await screen.findByLabelText('Nombre de la marca o proyecto'), 'Sol')
     await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText('No pudimos crear tu comercio. Probá de nuevo.')).toBeVisible()
+    expect(await screen.findByText('No pudimos guardar el nombre. Probá de nuevo.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled()
   })
 })
 
 describe('Entrada: según el estado del comercio', () => {
-  it('en_preparacion: «Estamos preparando tu cuenta, te avisamos por mail»', async () => {
-    fijarRegistro('en_preparacion')
-    montar()
-    expect(
-      await screen.findByRole('heading', { name: 'Estamos preparando tu cuenta' }),
-    ).toBeVisible()
-    expect(screen.getByText(/te avisamos por mail/)).toBeVisible()
-    expect(screen.queryByText('el calendario')).toBeNull()
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
-
-  it('en_preparacion: «Revisar de nuevo» pasa a conectar redes cuando cargamos la cuenta', async () => {
-    fijarRegistro('en_preparacion')
-    montar()
-    const usuario = userEvent.setup()
-    await usuario.click(await screen.findByRole('button', { name: 'Revisar de nuevo' }))
-    expect(screen.getByRole('heading', { name: 'Estamos preparando tu cuenta' })).toBeVisible()
-    cargarCuentaDeZernio()
-    await usuario.click(screen.getByRole('button', { name: 'Revisar de nuevo' }))
-    expect(await screen.findByRole('heading', { name: 'Conectá tus redes' })).toBeVisible()
-  })
-
-  it('sin_redes: «Conectá tus redes» con Instagram y TikTok', async () => {
-    fijarRegistro('sin_redes')
+  it('ready_for_oauth: el asistente se abre solo, con Instagram y TikTok', async () => {
+    fijarRegistro('ready_for_oauth')
     montar()
     expect(await screen.findByRole('heading', { name: 'Conectá tus redes' })).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Conectar Instagram' })).toBeEnabled()
@@ -134,11 +104,21 @@ describe('Entrada: según el estado del comercio', () => {
     expect(screen.queryByText('el calendario')).toBeNull()
   })
 
-  it('activo: el calendario de siempre, sin pantallas de entrada', async () => {
-    fijarRegistro('activo')
+  it('completed: el calendario de siempre, sin pantallas de entrada', async () => {
+    fijarRegistro('completed')
     montar()
     expect(await screen.findByText('el calendario')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Salir' })).toBeNull()
+  })
+
+  it('el asistente no se cierra solo al conectar la primera red', async () => {
+    fijarRegistro('ready_for_oauth')
+    conectar({ plataforma: 'instagram' }) // quedó sin resolver: el asistente lo retoma
+    montar()
+    expect(await screen.findByText('Listo: conectamos tu red.')).toBeVisible()
+    expect(screen.queryByText('el calendario')).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ir al calendario' }))
+    expect(await screen.findByText('el calendario')).toBeInTheDocument()
   })
 
   it('un error al cargar la cuenta ofrece reintentar', async () => {
@@ -177,7 +157,7 @@ describe('Entrada: según el estado del comercio', () => {
   })
 
   it('«Salir» cierra la sesión', async () => {
-    fijarRegistro('en_preparacion')
+    fijarRegistro('pending_approval')
     montar()
     await userEvent.click(await screen.findByRole('button', { name: 'Salir' }))
     expect(clerkPrueba.signOut).toHaveBeenCalledTimes(1)
@@ -185,33 +165,33 @@ describe('Entrada: según el estado del comercio', () => {
 })
 
 describe('Entrada: al volver del OAuth', () => {
-  beforeEach(() => vi.mocked(irA).mockClear())
+  afterEach(() => window.history.replaceState(null, '', '/'))
+  const volver = (conexionId: string) =>
+    window.history.replaceState(null, '', `/?conexion=${conexionId}`)
 
-  it('sincroniza, muestra el resultado y después deja ir al calendario', async () => {
-    fijarRegistro('sin_redes')
-    iniciarConexion('instagram', null)
-    marcarConexionEnCurso('instagram', false)
+  it('muestra el resultado, limpia la URL y después deja ir al calendario', async () => {
+    fijarRegistro('ready_for_oauth')
+    volver(conectar({ plataforma: 'instagram' }).conexionId)
     montar()
     expect(await screen.findByText('Listo: conectamos tu red.')).toBeVisible()
-    // Ya está activa, pero se muestra el resultado hasta que el usuario sigue.
+    expect(window.location.search).toBe('')
     expect(screen.queryByText('el calendario')).toBeNull()
     await userEvent.click(await screen.findByRole('button', { name: 'Ir al calendario' }))
     expect(await screen.findByText('el calendario')).toBeInTheDocument()
   })
 
-  it('con una cuenta activa que reconectó una red también muestra el resultado', async () => {
-    fijarRegistro('activo')
+  it('con una cuenta completa que reconectó una red también muestra el resultado', async () => {
+    fijarRegistro('completed')
     marcarParaReconectar('instagram')
-    iniciarConexion('instagram', 'red-ig')
-    marcarConexionEnCurso('instagram', true)
+    volver(conectar({ plataforma: 'instagram', reconectarRedId: 'red-ig' }).conexionId)
     montar()
     expect(await screen.findByText('Listo: volvimos a conectar tu red.')).toBeVisible()
     await userEvent.click(await screen.findByRole('button', { name: 'Ir al calendario' }))
     expect(await screen.findByText('el calendario')).toBeInTheDocument()
   })
 
-  it('si el usuario canceló, lo dice y no ofrece seguir sin redes', async () => {
-    fijarRegistro('sin_redes')
+  it('si volvió con un error lo dice y no ofrece seguir sin redes', async () => {
+    fijarRegistro('ready_for_oauth')
     window.history.replaceState(null, '', '/?error=access_denied')
     montar()
     expect(await screen.findByText(/No se conectó la red: cancelaste/)).toBeVisible()
@@ -230,24 +210,24 @@ describe('Entrada: pasos extra (punto de extensión del cuestionario)', () => {
   })
 
   it('sin pasos (hoy) no cambia nada', async () => {
-    fijarRegistro('activo')
+    fijarRegistro('completed')
     montar([])
     expect(await screen.findByText('el calendario')).toBeInTheDocument()
   })
 
   it('un paso pendiente va después de la bienvenida y antes del estado de la cuenta', async () => {
-    fijarRegistro('en_preparacion')
+    fijarRegistro('pending_approval')
     montar([PasoPendiente])
     expect(await screen.findByText('Paso extra de Casa Álamo')).toBeVisible()
-    expect(screen.queryByRole('heading', { name: 'Estamos preparando tu cuenta' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Cuenta pendiente de habilitación' })).toBeNull()
   })
 
   it('con el paso completo sigue la pantalla del estado', async () => {
-    fijarRegistro('en_preparacion')
+    fijarRegistro('pending_approval')
     pasoListo = true
     montar([PasoPendiente])
     expect(
-      await screen.findByRole('heading', { name: 'Estamos preparando tu cuenta' }),
+      await screen.findByRole('heading', { name: 'Cuenta pendiente de habilitación' }),
     ).toBeVisible()
   })
 
@@ -288,14 +268,14 @@ describe('Entrada: el cuestionario de contexto (paso real)', () => {
   }
 
   it('con el cuestionario pendiente va después de la bienvenida y antes del calendario', async () => {
-    fijarRegistro('activo')
+    fijarRegistro('completed')
     montar(PASOS_DE_ENTRADA)
     expect(await screen.findByText(/rubro/i)).toBeInTheDocument()
     expect(screen.queryByText('el calendario')).toBeNull()
   })
 
   it('al terminarlo deja seguir al calendario', async () => {
-    fijarRegistro('activo')
+    fijarRegistro('completed')
     montar(PASOS_DE_ENTRADA)
     await contestarTodo()
     expect(await screen.findByText('el calendario')).toBeInTheDocument()
@@ -303,16 +283,16 @@ describe('Entrada: el cuestionario de contexto (paso real)', () => {
 
   it('si ya lo contestó no lo vuelve a mostrar', async () => {
     guardarContexto({ respuestas: rubroYObjetivo })
-    fijarRegistro('activo')
+    fijarRegistro('completed')
     montar(PASOS_DE_ENTRADA)
     expect(await screen.findByText('el calendario')).toBeInTheDocument()
   })
 
-  it('también se contesta mientras la cuenta está en preparación', async () => {
-    fijarRegistro('en_preparacion')
+  it('también se contesta mientras la cuenta está pendiente', async () => {
+    fijarRegistro('pending_approval')
     montar(PASOS_DE_ENTRADA)
     expect(await screen.findByText(/rubro/i)).toBeInTheDocument()
     await contestarTodo()
-    expect(await screen.findByRole('heading', { name: /Estamos preparando/ })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: /pendiente de habilitación/ })).toBeVisible()
   })
 })

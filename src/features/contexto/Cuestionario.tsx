@@ -7,6 +7,7 @@ import { mensajeDeApi } from '@/api/errores'
 import { EstadoError } from '@/components/estados'
 import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
+import { BarraDeAcciones } from '@/features/registro/BarraDeAcciones'
 import {
   esquemaDeRespuestas,
   ordenarPreguntas,
@@ -139,7 +140,7 @@ function Pasos({
         e.preventDefault()
         void siguiente()
       }}
-      className="grid gap-6"
+      className="flex flex-1 flex-col gap-4"
     >
       <div className="grid gap-2">
         <p aria-live="polite" className="m-0 text-sm font-semibold text-muted">
@@ -164,19 +165,20 @@ function Pasos({
 
       {errorGeneral && <EstadoError mensaje={errorGeneral} />}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Boton
-          variante="fantasma"
-          disabled={paso === 0 || guardando}
-          onClick={() => setPaso(paso - 1)}
-        >
+      <BarraDeAcciones>
+        <Boton tamano="lg" disabled={paso === 0 || guardando} onClick={() => setPaso(paso - 1)}>
           Atrás
         </Boton>
-        <span className="flex-1" />
-        <Boton type="submit" variante="primario" disabled={guardando}>
+        <Boton
+          type="submit"
+          variante="primario"
+          tamano="lg"
+          disabled={guardando}
+          className="flex-1"
+        >
           {ultimo ? 'Terminar' : 'Siguiente'}
         </Boton>
-      </div>
+      </BarraDeAcciones>
     </form>
   )
 }

@@ -47,7 +47,7 @@ function redes(respuestas: boolean[]) {
 describe('usePrimerSync', () => {
   beforeEach(() => {
     sessionStorage.clear()
-    fijarRegistro('activo')
+    fijarRegistro('completed')
   })
 
   it('sin nada sincronizando no avisa, no insiste y no vuelve a pedir el calendario', async () => {

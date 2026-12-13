@@ -24,7 +24,7 @@ let nombre: string
 const comercio = (): ComercioPropio => ({
   id: 'c1',
   nombre,
-  estado: 'activo',
+  estado: 'completed',
   contexto: 'completo',
   marca,
 })

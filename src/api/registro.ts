@@ -1,10 +1,12 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Red } from '@/domain/types'
 import { apiFetch } from './http'
-import { marcarEsperandoPrimerSync } from './primerSync'
 
 /** Estado de la cuenta de un comercio (lo calcula el backend; el front solo lo lee). */
-export type EstadoComercio = 'en_preparacion' | 'sin_redes' | 'activo'
+export type EstadoComercio = 'pending_approval' | 'ready_for_oauth' | 'completed'
+
+/** Cada cuánto se vuelve a preguntar mientras la cuenta espera que la habilitemos. */
+export const CADA_MS_PENDIENTE = 10_000
 
 /** El cuestionario de contexto (`GET /api/contexto`); `/api/yo` lo adelanta para decidir la entrada. */
 export type EstadoContexto = 'pendiente' | 'completo' | 'salteado'
@@ -54,16 +56,6 @@ export interface RedesDeConexion {
   plataformasFaltantes: Red[]
 }
 
-export interface ResultadoSincronizar {
-  nuevas: number
-  redes: RedDeConexion[]
-}
-
-export interface ResultadoCuenta {
-  estado: EstadoComercio
-  redes: RedDeConexion[]
-}
-
 export const yoQuery = () =>
   queryOptions({
     queryKey: ['yo'],
@@ -71,7 +63,15 @@ export const yoQuery = () =>
     staleTime: 30_000,
   })
 
-export const useYo = () => useQuery(yoQuery())
+const esperaHabilitacion = (yo: Yo | undefined) => yo?.comercio?.estado === 'pending_approval'
+
+/** Mientras la cuenta está pendiente pregunta sola, así el asistente se abre apenas la habilitamos. */
+export const useYo = () =>
+  useQuery({
+    ...yoQuery(),
+    refetchInterval: (q) => (esperaHabilitacion(q.state.data) ? CADA_MS_PENDIENTE : false),
+    refetchOnWindowFocus: (q) => (esperaHabilitacion(q.state.data) ? 'always' : false),
+  })
 
 /** `POST /api/comercio`: idempotente (201 si lo crea, 200 si ya existía). */
 export function useCrearComercio() {
@@ -102,45 +102,3 @@ export const redesDeConexionQuery = () =>
 
 export const useRedesDeConexion = (habilitada = true) =>
   useQuery({ ...redesDeConexionQuery(), enabled: habilitada })
-
-/** `POST /api/conexion/redes/{plataforma}`: la URL de Zernio a la que hay que mandar al navegador. */
-export function useIniciarConexion() {
-  return useMutation({
-    mutationFn: ({ plataforma, reconectarRedId }: { plataforma: Red; reconectarRedId?: string }) =>
-      apiFetch<{ authUrl: string }>(`/api/conexion/redes/${plataforma}`, {
-        method: 'POST',
-        json: { reconectarRedId: reconectarRedId ?? null },
-      }),
-  })
-}
-
-/** `POST /api/conexion/redes/sincronizar`: al volver del OAuth. Refresca las redes y el estado. */
-export function useSincronizarRedes() {
-  const consultas = useQueryClient()
-  return useMutation({
-    mutationFn: () =>
-      apiFetch<ResultadoSincronizar>('/api/conexion/redes/sincronizar', { method: 'POST' }),
-    onSuccess: (r) => {
-      if (r.nuevas > 0) marcarEsperandoPrimerSync() // el backend baja sus publicaciones en segundo plano
-      void consultas.invalidateQueries({ queryKey: ['conexion'] })
-      void consultas.invalidateQueries({ queryKey: ['yo'] })
-    },
-  })
-}
-
-/**
- * `POST /api/conexion/cuenta` (alta de prueba, decisión 0007): la key de Zernio del comercio. Valida, guarda
- * cifrada y registra las redes. La key nunca se guarda en el front: solo viaja en este pedido.
- */
-export function useCargarCuenta() {
-  const consultas = useQueryClient()
-  return useMutation({
-    mutationFn: (apiKey: string) =>
-      apiFetch<ResultadoCuenta>('/api/conexion/cuenta', { method: 'POST', json: { apiKey } }),
-    onSuccess: (r) => {
-      if (r.redes.length > 0) marcarEsperandoPrimerSync() // el backend baja sus publicaciones en segundo plano
-      void consultas.invalidateQueries({ queryKey: ['conexion'] })
-      void consultas.invalidateQueries({ queryKey: ['yo'] })
-    },
-  })
-}

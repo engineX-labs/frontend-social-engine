@@ -16,6 +16,7 @@ export const botonClases = cva(
         fantasma: 'text-muted hover:bg-raised hover:text-ink',
       },
       tamano: {
+        lg: 'min-h-12 px-5 text-[15px]',
         md: 'min-h-11 px-4 text-sm',
         sm: 'min-h-9 px-3 text-[13px]',
         icono: 'size-11',

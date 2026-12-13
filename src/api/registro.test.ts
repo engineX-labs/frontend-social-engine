@@ -1,4 +1,4 @@
-import { cargarCuentaDeZernio, fijarRegistro } from '@/mocks/registro'
+import { aprobarCuenta, fijarRegistro } from '@/mocks/registro'
 import { ApiError, apiFetch, urlApi } from './http'
 
 /** Los mocks copian el contrato del backend: estos tests fijan esa copia (estados, códigos, mensajes). */
@@ -12,7 +12,7 @@ describe('contrato del alta (mocks)', () => {
   it('GET /api/yo: sin comercio es null y con comercio trae su estado', async () => {
     fijarRegistro('sin_comercio')
     expect(await apiFetch('/api/yo')).toEqual({ comercio: null })
-    for (const e of ['en_preparacion', 'sin_redes', 'activo'] as const) {
+    for (const e of ['pending_approval', 'ready_for_oauth', 'completed'] as const) {
       fijarRegistro(e)
       expect(await apiFetch('/api/yo')).toEqual({
         comercio: {
@@ -24,7 +24,7 @@ describe('contrato del alta (mocks)', () => {
             fotoUrl: null,
             fotoVersion: null,
             redPrincipal:
-              e === 'activo'
+              e === 'completed'
                 ? { plataforma: 'instagram', username: 'casaalamo', perfilUrl: expect.any(String) }
                 : null,
           },
@@ -60,7 +60,7 @@ describe('contrato del alta (mocks)', () => {
     const primero = await pedir('  Panadería Sol ')
     expect(primero.status).toBe(201)
     const creado = await primero.json()
-    expect(creado).toMatchObject({ nombre: 'Panadería Sol', estado: 'en_preparacion' })
+    expect(creado).toMatchObject({ nombre: 'Panadería Sol', estado: 'pending_approval' })
     const segundo = await pedir('Otro nombre')
     expect(segundo.status).toBe(200)
     expect(await segundo.json()).toEqual(creado)
@@ -75,23 +75,45 @@ describe('contrato del alta (mocks)', () => {
     ).toBe(200)
   })
 
+  const conectar = (json: object) => estado('/api/onboarding/connect', { method: 'POST', json })
+
   it('sin comercio, las rutas de conexión dan 403', async () => {
     fijarRegistro('sin_comercio')
     expect(await estado('/api/conexion/redes')).toBe(403)
-    expect(await estado('/api/conexion/redes/sincronizar', { method: 'POST' })).toBe(403)
+    expect(await estado('/api/onboarding/status')).toBe(403)
   })
 
-  it('plataforma no soportada es 400; con la cuenta en preparación, 409', async () => {
-    fijarRegistro('sin_redes')
-    expect(await estado('/api/conexion/redes/facebook', { method: 'POST', json: {} })).toBe(400)
-    fijarRegistro('en_preparacion')
-    expect(await estado('/api/conexion/redes/instagram', { method: 'POST', json: {} })).toBe(409)
-    cargarCuentaDeZernio()
-    expect(await estado('/api/conexion/redes/instagram', { method: 'POST', json: {} })).toBe(200)
+  it('pendiente es 409 al conectar; aprobada, plataforma no soportada es 400', async () => {
+    fijarRegistro('pending_approval')
+    expect(await conectar({ plataforma: 'instagram' })).toBe(409)
+    aprobarCuenta()
+    expect(await conectar({ plataforma: 'facebook' })).toBe(400)
+    expect(await conectar({ plataforma: 'instagram' })).toBe(200)
+  })
+
+  it('GET /api/onboarding/status: estado, perfil, cupo, redes e intento pendiente', async () => {
+    fijarRegistro('pending_approval')
+    expect(await apiFetch('/api/onboarding/status')).toEqual({
+      estado: 'pending_approval',
+      profileId: null,
+      maxRedes: 2,
+      redes: [],
+      plataformasFaltantes: ['instagram', 'tiktok'],
+      conexionPendiente: null,
+    })
+    fijarRegistro('ready_for_oauth')
+    const { conexionId } = await apiFetch<{ conexionId: string }>('/api/onboarding/connect', {
+      method: 'POST',
+      json: { plataforma: 'tiktok' },
+    })
+    expect(await apiFetch('/api/onboarding/status')).toMatchObject({
+      profileId: expect.any(String),
+      conexionPendiente: conexionId,
+    })
   })
 
   it('GET /api/conexion/redes lista las redes y las plataformas que faltan', async () => {
-    fijarRegistro('activo')
+    fijarRegistro('completed')
     expect(await apiFetch('/api/conexion/redes')).toEqual({
       redes: [
         {
@@ -106,22 +128,30 @@ describe('contrato del alta (mocks)', () => {
     })
   })
 
-  it('sincronizar registra la red autorizada una sola vez (no duplica)', async () => {
-    fijarRegistro('sin_redes')
-    await apiFetch('/api/conexion/redes/tiktok', {
+  it('volver del OAuth registra la red una sola vez y completa el onboarding', async () => {
+    fijarRegistro('ready_for_oauth')
+    const { conexionId } = await apiFetch<{ conexionId: string }>('/api/onboarding/connect', {
       method: 'POST',
-      json: { reconectarRedId: null },
+      json: { plataforma: 'tiktok' },
     })
-    const primero = await apiFetch<{ nuevas: number }>('/api/conexion/redes/sincronizar', {
-      method: 'POST',
-    })
-    const segundo = await apiFetch<{ nuevas: number; redes: unknown[] }>(
-      '/api/conexion/redes/sincronizar',
-      { method: 'POST' },
-    )
-    expect(primero.nuevas).toBe(1)
-    expect(segundo.nuevas).toBe(0)
+    const volver = () =>
+      apiFetch<{ nuevas: number; redes: unknown[] }>(
+        `/api/onboarding/callback?conexion=${conexionId}`,
+      )
+    expect(await volver()).toMatchObject({ status: 'connected', nuevas: 1 })
+    const segundo = await volver()
+    expect(segundo).toMatchObject({ status: 'connected', nuevas: 0 })
     expect(segundo.redes).toHaveLength(1)
-    expect(await apiFetch('/api/yo')).toMatchObject({ comercio: { estado: 'activo' } })
+    expect(await apiFetch('/api/yo')).toMatchObject({ comercio: { estado: 'completed' } })
+  })
+
+  it('pasado el cupo de dos redes, conectar otra es 403', async () => {
+    fijarRegistro('completed')
+    const { conexionId } = await apiFetch<{ conexionId: string }>('/api/onboarding/connect', {
+      method: 'POST',
+      json: { plataforma: 'tiktok' },
+    })
+    await apiFetch(`/api/onboarding/callback?conexion=${conexionId}`)
+    expect(await conectar({ plataforma: 'instagram' })).toBe(403)
   })
 })
