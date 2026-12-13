@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '@/api/http'
 import {
   useCompletarSeleccion,
@@ -31,6 +31,8 @@ export function useAsistente(retorno: Retorno | null) {
     if (retorno) limpiarRetorno()
   }, [retorno])
 
+  useVolverSinTerminar(conectar, (id) => setIntento({ id, retomado: false }))
+
   function empezar(pedido: PedidoConectar) {
     setMiroPendiente(true)
     setIntento({ id: null, retomado: false })
@@ -58,6 +60,37 @@ export function useAsistente(retorno: Retorno | null) {
       if (intento.id) completar.mutate({ conexionId: intento.id, optionIds: [opcionId] })
     },
   }
+}
+
+/** Se volvió con «Atrás» desde la red: libera los botones y pregunta cómo terminó el intento. */
+function useVolverSinTerminar(
+  conectar: ReturnType<typeof useConectar>,
+  resolver: (conexionId: string) => void,
+) {
+  useAlRestaurarLaPagina(() => {
+    const salio = conectar.data
+    if (!salio?.authUrl) return
+    conectar.reset()
+    resolver(salio.conexionId)
+  })
+}
+
+/**
+ * El navegador guarda la página al salir y, al volver con «Atrás», la restaura con el estado que tenía
+ * (no vuelve a montar nada). `pageshow` con `persisted` es el único aviso.
+ */
+function useAlRestaurarLaPagina(alVolver: () => void) {
+  const actual = useRef(alVolver)
+  useEffect(() => {
+    actual.current = alVolver
+  })
+  useEffect(() => {
+    const escuchar = (e: PageTransitionEvent) => {
+      if (e.persisted) actual.current()
+    }
+    window.addEventListener('pageshow', escuchar)
+    return () => window.removeEventListener('pageshow', escuchar)
+  }, [])
 }
 
 /** Los `detalle` de estos códigos están escritos para mostrarse; el resto es un mensaje genérico. */
