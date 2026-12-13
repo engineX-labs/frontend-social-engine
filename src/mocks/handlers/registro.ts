@@ -1,14 +1,13 @@
 import { http, HttpResponse } from 'msw'
 import {
   ErrorRegistroMock,
-  cargarCuentaPropia,
   crearComercio,
-  iniciarConexion,
   renombrarComercio,
   redesDeConexion,
-  sincronizar,
   yo,
 } from '../registro'
+import { completarSeleccion, conectar, estadoOnboarding, volverDelOAuth } from '../onboarding'
+import type { PedidoConectar } from '@/api/onboarding'
 
 /** Responde con el resultado, o con el error del mock tal como lo mandaría el backend. */
 async function responder(fn: () => Response | Promise<Response>): Promise<Response> {
@@ -34,22 +33,22 @@ export const registroHandlers = [
       HttpResponse.json(renombrarComercio((await request.json().catch(() => ({}))) as object)),
     ),
   ),
-  http.post('*/api/conexion/cuenta', ({ request }) =>
-    responder(async () => {
-      const cuerpo = (await request.json().catch(() => ({}))) as { apiKey?: unknown }
-      return HttpResponse.json(cargarCuentaPropia(cuerpo))
-    }),
-  ),
   http.get('*/api/conexion/redes', () => responder(() => HttpResponse.json(redesDeConexion()))),
-  // `sincronizar` va antes que `:plataforma`: es una ruta literal y no una plataforma.
-  http.post('*/api/conexion/redes/sincronizar', () =>
-    responder(() => HttpResponse.json(sincronizar())),
+  http.get('*/api/onboarding/status', () => responder(() => HttpResponse.json(estadoOnboarding()))),
+  http.post('*/api/onboarding/connect', ({ request }) =>
+    responder(async () => HttpResponse.json(conectar((await request.json()) as PedidoConectar))),
   ),
-  http.post('*/api/conexion/redes/:plataforma', ({ params, request }) =>
-    responder(async () => {
-      const cuerpo = (await request.json().catch(() => ({}))) as { reconectarRedId?: string | null }
-      const authUrl = iniciarConexion(String(params.plataforma), cuerpo.reconectarRedId ?? null)
-      return HttpResponse.json({ authUrl })
+  http.get('*/api/onboarding/callback', ({ request }) =>
+    responder(() => {
+      const id = new URL(request.url).searchParams.get('conexion') ?? ''
+      return HttpResponse.json(volverDelOAuth(id))
     }),
+  ),
+  http.post('*/api/onboarding/complete-selection', ({ request }) =>
+    responder(async () =>
+      HttpResponse.json(
+        completarSeleccion((await request.json()) as { conexionId: string; optionIds: string[] }),
+      ),
+    ),
   ),
 ]
