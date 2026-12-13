@@ -134,6 +134,7 @@ function ListaDeRedes({
               plataforma={plataforma}
               red={red}
               ocupado={ocupado}
+              conectando={false}
               onConectar={(previa) => onConectar({ plataforma, reconectarRedId: previa?.id })}
             />
             {plataforma === 'instagram' && !red && (

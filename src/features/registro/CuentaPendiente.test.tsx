@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Entrada } from '@/app/Entrada'
 import { aprobarCuenta, fijarRegistro } from '@/mocks/registro'
@@ -31,12 +31,24 @@ describe('Cuenta pendiente de habilitación', () => {
     expect(screen.queryByText('el calendario')).toBeNull()
   })
 
-  it('«Revisar de nuevo» abre el asistente apenas está aprobada', async () => {
+  it('«Revisar ahora» abre el asistente apenas está aprobada', async () => {
     montar()
     await titulo('Cuenta pendiente de habilitación')
     aprobarCuenta()
-    await userEvent.click(screen.getByRole('button', { name: 'Revisar de nuevo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar ahora' }))
     expect(await titulo('Conectá tus redes')).toBeVisible()
+  })
+
+  it('muestra que revisa sola y lo que sigue: Instagram y TikTok, todavía sin poder conectarse', async () => {
+    montar()
+    await titulo('Cuenta pendiente de habilitación')
+    expect(screen.getByText('Revisando automáticamente')).toBeVisible()
+    const lista = screen.getByRole('list', { name: 'Lo que sigue' })
+    const filas = within(lista).getAllByRole('listitem')
+    expect(filas).toHaveLength(2)
+    expect(filas[0]).toHaveTextContent('Instagram')
+    expect(filas[1]).toHaveTextContent('TikTok')
+    expect(screen.getAllByText('Disponible cuando habilitemos tu cuenta')).toHaveLength(2)
   })
 
   it('sin tocar nada vuelve a preguntar y abre el asistente sola', async () => {
