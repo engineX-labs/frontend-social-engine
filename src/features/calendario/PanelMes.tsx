@@ -107,7 +107,7 @@ export function PanelMes({
       className={cn(
         lateral
           ? 'flex flex-col gap-3.5'
-          : 'grid items-start gap-3.5 min-[760px]:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]',
+          : 'grid grid-cols-[minmax(0,1fr)] items-start gap-3.5 min-[760px]:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]',
       )}
     >
       <h2 className="col-span-full m-0 text-[15px] font-extrabold tracking-tight">Tu {nombre}</h2>
@@ -159,7 +159,7 @@ function Bloque({
       aria-labelledby={region ? undefined : id}
       aria-label={region}
       className={cn(
-        'flex animate-aparecer flex-col gap-2.5 rounded-xl border border-line bg-raised p-3.5',
+        'flex min-w-0 animate-aparecer flex-col gap-2.5 rounded-xl border border-line bg-raised p-3.5',
         className,
       )}
     >
@@ -424,7 +424,7 @@ function IdeasDeFidel({
     return (
       <section
         aria-label="Sugerencia de Fidel"
-        className="flex animate-aparecer flex-col gap-2.5 rounded-xl border border-hairline bg-fidel-soft p-3.5"
+        className="flex min-w-0 animate-aparecer flex-col gap-2.5 rounded-xl border border-hairline bg-fidel-soft p-3.5"
       >
         <h3 className="m-0 flex items-center gap-2.5 text-sm font-extrabold">
           <AvatarFidel tamano="sm" />
@@ -444,7 +444,7 @@ function IdeasDeFidel({
   return (
     <section
       aria-label="Sugerencia de Fidel"
-      className="flex animate-aparecer flex-col gap-2.5 rounded-xl border border-hairline bg-fidel-soft p-3.5"
+      className="flex min-w-0 animate-aparecer flex-col gap-2.5 rounded-xl border border-hairline bg-fidel-soft p-3.5"
     >
       <h3 className="m-0 flex items-center gap-2.5 text-sm font-extrabold">
         <AvatarFidel tamano="sm" />
