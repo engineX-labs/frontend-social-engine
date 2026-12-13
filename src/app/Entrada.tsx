@@ -4,15 +4,15 @@ import { EstadoError } from '@/components/estados'
 import { Marca } from '@/components/Marca'
 import { Bienvenida } from '@/features/registro/Bienvenida'
 import { ConectarRedes } from '@/features/registro/ConectarRedes'
-import { EnPreparacion } from '@/features/registro/EnPreparacion'
+import { CuentaPendiente } from '@/features/registro/CuentaPendiente'
 import { PantallaEntrada } from '@/features/registro/PantallaEntrada'
 import { leerRetorno } from '@/features/registro/retorno'
 import { PASOS_DE_ENTRADA, type PasoDeEntrada } from './pasosDeEntrada'
 
 /**
  * Lo primero que ve alguien con sesión: según `GET /api/yo`, la bienvenida (sin comercio), los
- * pasos extra (ver `pasosDeEntrada.ts`), «estamos preparando tu cuenta», «conectá tus redes» o,
- * con la cuenta activa, la app (`children`). Reemplaza al 403 «Tu usuario todavía no tiene un
+ * pasos extra (ver `pasosDeEntrada.ts`), «cuenta pendiente de habilitación», el asistente para
+ * conectar las redes o, con el onboarding completo, la app (`children`). Reemplaza al 403 «Tu usuario todavía no tiene un
  * comercio asignado», que ya no es lo primero que ve un usuario nuevo.
  */
 export function Entrada({
@@ -47,7 +47,7 @@ export function Entrada({
       </PantallaEntrada>
     )
 
-  // Volviendo del OAuth de Zernio: se muestra el resultado aunque la cuenta ya esté activa.
+  // Volviendo del OAuth: se muestra el resultado aunque el onboarding ya esté completo.
   if (retorno && !retornoVisto)
     return (
       <PantallaEntrada>
@@ -62,22 +62,24 @@ export function Entrada({
 }
 
 function SegunEstado({ comercio, children }: { comercio: ComercioPropio; children: ReactNode }) {
-  switch (comercio.estado) {
-    case 'en_preparacion':
-      return (
-        <PantallaEntrada>
-          <EnPreparacion nombre={comercio.nombre} />
-        </PantallaEntrada>
-      )
-    case 'sin_redes':
-      return (
-        <PantallaEntrada>
-          <ConectarRedes />
-        </PantallaEntrada>
-      )
-    case 'activo':
-      return children
-  }
+  // El asistente se abre solo y sigue abierto aunque la primera red complete el onboarding:
+  // se cierra con «Ir al calendario», así se ve el resultado y se puede sumar la otra red.
+  const [asistente, setAsistente] = useState(false)
+  if (comercio.estado === 'ready_for_oauth' && !asistente) setAsistente(true)
+
+  if (comercio.estado === 'pending_approval')
+    return (
+      <PantallaEntrada>
+        <CuentaPendiente nombre={comercio.nombre} />
+      </PantallaEntrada>
+    )
+  if (asistente)
+    return (
+      <PantallaEntrada>
+        <ConectarRedes onContinuar={() => setAsistente(false)} />
+      </PantallaEntrada>
+    )
+  return children
 }
 
 function Cargando() {
