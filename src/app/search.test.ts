@@ -1,4 +1,4 @@
-import { validarCalendarioSearch } from './search'
+import { validarCalendarioSearch, validarInformeSearch } from './search'
 
 describe('validarCalendarioSearch · ocultar', () => {
   it('acepta publicada, idea y programada', () => {
@@ -31,5 +31,20 @@ describe('validarCalendarioSearch · programarEn y vista', () => {
     expect(validarCalendarioSearch({ vista: 'mes' }).vista).toBeUndefined()
     expect(validarCalendarioSearch({ vista: 3 }).vista).toBeUndefined()
     expect(validarCalendarioSearch({}).vista).toBeUndefined()
+  })
+})
+
+describe('informe semanal en la URL', () => {
+  it('?informe= solo acepta un lunes real', () => {
+    expect(validarCalendarioSearch({ informe: '2026-11-23' }).informe).toBe('2026-11-23')
+    expect(validarCalendarioSearch({ informe: '2026-11-24' }).informe).toBeUndefined()
+    expect(validarCalendarioSearch({ informe: '2026-02-30' }).informe).toBeUndefined()
+    expect(validarCalendarioSearch({ informe: 20261123 }).informe).toBeUndefined()
+  })
+
+  it('/informe?semana= solo acepta un lunes real', () => {
+    expect(validarInformeSearch({ semana: '2026-11-23' })).toEqual({ semana: '2026-11-23' })
+    expect(validarInformeSearch({ semana: '2026-11-25' })).toEqual({})
+    expect(validarInformeSearch({})).toEqual({})
   })
 })

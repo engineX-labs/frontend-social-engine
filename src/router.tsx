@@ -1,9 +1,16 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
 import { Layout } from '@/app/Layout'
-import { validarCalendarioSearch, validarChatSearch, validarFeedSearch } from '@/app/search'
+import {
+  esLunes,
+  validarCalendarioSearch,
+  validarChatSearch,
+  validarFeedSearch,
+  validarInformeSearch,
+} from '@/app/search'
 import { CalendarioView } from '@/features/calendario/CalendarioView'
 import { PerfilNegocio } from '@/features/contexto/PerfilNegocio'
 import { FeedView } from '@/features/feed/FeedView'
+import { InformeView } from '@/features/informe/InformeView'
 import { DetallePanel } from '@/features/detalle/DetallePanel'
 import { PanelPublicar } from '@/features/publicar/PanelPublicar'
 
@@ -14,6 +21,13 @@ const calendarioRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   validateSearch: validarCalendarioSearch,
+  // El botón del aviso por WhatsApp abre `/?informe=<lunes>`: se muestra el informe de esa semana.
+  // `beforeLoad` puede recibir la búsqueda sin validar: se vuelve a chequear que sea un lunes.
+  beforeLoad: ({ search }) => {
+    const semana: unknown = search.informe
+    if (typeof semana === 'string' && esLunes(semana))
+      throw redirect({ to: '/informe', search: { semana }, replace: true })
+  },
   component: () => (
     <>
       <CalendarioView />
@@ -46,13 +60,27 @@ const chatRoute = createRoute({
   },
 })
 
+/** El informe semanal. Lee su búsqueda con `getRouteApi('/informe')`. */
+const informeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/informe',
+  validateSearch: validarInformeSearch,
+  component: InformeView,
+})
+
 const perfilRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/perfil',
   component: PerfilNegocio,
 })
 
-const routeTree = rootRoute.addChildren([calendarioRoute, feedRoute, chatRoute, perfilRoute])
+const routeTree = rootRoute.addChildren([
+  calendarioRoute,
+  feedRoute,
+  informeRoute,
+  chatRoute,
+  perfilRoute,
+])
 
 export function crearRouter(history?: Parameters<typeof createRouter>[0]['history']) {
   return createRouter({ routeTree, history, defaultPreload: 'intent' })

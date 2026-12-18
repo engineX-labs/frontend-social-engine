@@ -1,6 +1,6 @@
 import { UserButton } from '@clerk/react'
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { CalendarDays, LayoutGrid, Moon, Store, Sun } from 'lucide-react'
+import { CalendarDays, FileText, LayoutGrid, Moon, Store, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 import { Toaster } from 'sonner'
 import { USAR_MOCKS } from '@/api/http'
@@ -13,6 +13,7 @@ import { useFidel } from '@/features/chat/contexto'
 import { FidelProvider } from '@/features/chat/FidelProvider'
 import { HojaFidel } from '@/features/chat/HojaFidel'
 import { cn } from '@/lib/utils'
+import { informeHabilitado } from './informe'
 import { useFotoDeMarcaEnClerk } from './useFotoDeMarcaEnClerk'
 import { useTheme } from './useTheme'
 
@@ -30,7 +31,7 @@ function EnlaceDeSeccion({
   Icono,
   texto,
 }: {
-  to: '/' | '/feed'
+  to: '/' | '/feed' | '/informe'
   Icono: typeof CalendarDays
   texto: string
 }) {
@@ -78,6 +79,9 @@ function Marco() {
         <nav aria-label="Secciones" className="flex items-center gap-1">
           <EnlaceDeSeccion to="/" Icono={CalendarDays} texto="Calendario" />
           <EnlaceDeSeccion to="/feed" Icono={LayoutGrid} texto="Publicaciones" />
+          {informeHabilitado() && (
+            <EnlaceDeSeccion to="/informe" Icono={FileText} texto="Informe" />
+          )}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {comercio && (

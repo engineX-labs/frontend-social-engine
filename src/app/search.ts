@@ -26,6 +26,11 @@ export interface CalendarioSearch {
   programarEn?: string
   /** Vista del calendario. Sin esto, el mes. */
   vista?: 'semana'
+  /**
+   * Lunes (YYYY-MM-DD) de un informe semanal: lo trae el botón «Ver informe» del aviso por WhatsApp
+   * (`<WEB_URL>/?informe=<lunes>`). El router lo lleva a `/informe?semana=<lunes>`.
+   */
+  informe?: string
 }
 
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -56,7 +61,24 @@ export function validarCalendarioSearch(raw: Record<string, unknown>): Calendari
   if (typeof raw.programarEn === 'string' && esDiaReal(raw.programarEn))
     out.programarEn = raw.programarEn
   if (raw.vista === 'semana') out.vista = 'semana'
+  if (typeof raw.informe === 'string' && esLunes(raw.informe)) out.informe = raw.informe
   return out
+}
+
+/** Un día real que cae lunes (la semana del informe se indica con su lunes). */
+export function esLunes(v: string): boolean {
+  if (!esDiaReal(v)) return false
+  const [a, m, d] = v.split('-').map(Number) as [number, number, number]
+  return new Date(Date.UTC(a, m - 1, d)).getUTCDay() === 1
+}
+
+/** Parámetros de URL de `/informe`: el lunes de la semana. Sin esto, el último informe. */
+export interface InformeSearch {
+  semana?: string
+}
+
+export function validarInformeSearch(raw: Record<string, unknown>): InformeSearch {
+  return typeof raw.semana === 'string' && esLunes(raw.semana) ? { semana: raw.semana } : {}
 }
 
 /** Parámetros de URL de `/feed`: filtro de red y publicación abierta en el panel de detalle. */

@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { registrarProveedorDeToken } from '@/api/auth'
 import { reiniciarContexto } from '@/mocks/contexto'
+import { fijarInforme } from '@/mocks/informe'
 import { reiniciarProgramadas } from '@/mocks/programadas'
 import { reiniciarRegistro } from '@/mocks/registro'
 import { server } from '@/mocks/server'
@@ -23,6 +24,7 @@ afterEach(() => {
   reiniciarProgramadas()
   reiniciarRegistro()
   reiniciarContexto()
+  fijarInforme(undefined)
   clerkPrueba.restablecer()
   registrarProveedorDeToken(null)
 })

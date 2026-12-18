@@ -4,6 +4,7 @@ import { chatHandlers } from './chat'
 import { contextoHandlers } from './contexto'
 import { feedHandlers } from './feed'
 import { ideasHandlers } from './ideas'
+import { informeHandlers } from './informe'
 import { publicacionHandlers } from './publicacion'
 import { registroHandlers } from './registro'
 
@@ -11,6 +12,7 @@ export const handlers = [
   ...calendarioHandlers,
   ...feedHandlers,
   ...ideasHandlers,
+  ...informeHandlers,
   ...publicacionHandlers,
   ...registroHandlers,
   ...contextoHandlers,
