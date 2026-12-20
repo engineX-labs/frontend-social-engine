@@ -7,6 +7,9 @@ import type { Red } from './types'
  */
 export type Rendimiento = 'rindio' | 'normal' | 'no_rindio'
 
+/** Con qué se mide cada red: alcance en Instagram, vistas en TikTok (cada una contra lo habitual de esa red). */
+export type BaseTexto = 'alcance' | 'vistas'
+
 export interface PublicacionDelInforme {
   id: string
   red: Red
@@ -16,7 +19,9 @@ export interface PublicacionDelInforme {
   diaSemana: string
   hora: number
   tema?: string
-  alcance: number
+  /** El alcance (Instagram) o las vistas (TikTok). Sin esto, la red todavía no informó el dato. */
+  base?: number
+  baseTexto?: BaseTexto
   interacciones?: number
   vecesLoHabitual?: number
   /** Sin esto, la cuenta tiene muy pocas publicaciones para comparar. */
@@ -39,7 +44,6 @@ export interface InformeListo {
   saludo: string
   resumen: {
     cantidad: number
-    medianaAlcance: number
     vecesLoHabitual?: number
     rindieron: number
     normales: number
@@ -48,7 +52,7 @@ export interface InformeListo {
   loHabitual: {
     periodoTexto: string
     cantidad: number
-    medianaAlcance: number
+    porRed: { red: Red; baseTexto: BaseTexto; mediana: number; cantidad: number }[]
     pocasPublicaciones: boolean
     usaHistorialPorFaltaDeDatos: boolean
   }

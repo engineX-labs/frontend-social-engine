@@ -127,7 +127,11 @@ function Listo({ informe }: { informe: InformeListo }) {
             {resumen.cantidad} {resumen.cantidad === 1 ? 'publicación' : 'publicaciones'}
           </Dato>
           {resumen.rindieron > 0 && <Dato>{resumen.rindieron} rindieron sobre lo habitual</Dato>}
-          <Dato>Lo habitual: {num(loHabitual.medianaAlcance)} de alcance</Dato>
+          {loHabitual.porRed.map((r) => (
+            <Dato key={r.red}>
+              Lo habitual en {NOMBRE_RED[r.red]}: {num(r.mediana)} de {r.baseTexto}
+            </Dato>
+          ))}
         </ul>
         {loHabitual.pocasPublicaciones && (
           <p className="m-0 rounded-lg border border-line bg-raised px-4 py-3 text-sm text-muted">
@@ -211,7 +215,13 @@ function TarjetaPublicacion({ pub }: { pub: PublicacionDelInforme }) {
           )}
         </p>
         <p className="m-0 text-sm font-semibold">
-          <span className="cifra">{num(pub.alcance)}</span> de alcance
+          {pub.base !== undefined && pub.baseTexto ? (
+            <>
+              <span className="cifra">{num(pub.base)}</span> de {pub.baseTexto}
+            </>
+          ) : (
+            'Sin métricas todavía'
+          )}
           {pub.vecesLoHabitual !== undefined && (
             <span className="font-normal text-muted"> · {textoVeces(pub.vecesLoHabitual)}</span>
           )}

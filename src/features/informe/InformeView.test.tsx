@@ -39,6 +39,9 @@ describe('informe semanal', () => {
     expect(mejores.getAllByRole('listitem')).toHaveLength(3)
     expect(mejores.getByText(/2,6 veces lo habitual/, { selector: 'span' })).toBeInTheDocument()
     expect(mejores.getAllByText('Rindió')).toHaveLength(2)
+    // cada red con su medida: alcance en Instagram, vistas en TikTok
+    expect(mejores.getByText(/de vistas/)).toBeInTheDocument()
+    expect(screen.getByText('Lo habitual en TikTok: 1.500 de vistas')).toBeInTheDocument()
     const peor = within(screen.getByRole('region', { name: 'Lo que menos funcionó' }))
     expect(peor.getByText('No rindió')).toBeInTheDocument()
     expect(
@@ -117,5 +120,16 @@ describe('informe semanal', () => {
     })
     await montar('/informe?semana=2026-11-23')
     expect(await screen.findByText(/pocas publicaciones para comparar/)).toBeInTheDocument()
+  })
+
+  it('una publicación sin el dato de su red dice que todavía no hay métricas', async () => {
+    const informe = informeDemo('2026-11-23')
+    const [primera, ...resto] = informe.mejores
+    fijarInforme({
+      ...informe,
+      mejores: [{ ...primera!, base: undefined, baseTexto: undefined }, ...resto],
+    })
+    await montar('/informe?semana=2026-11-23')
+    expect(await screen.findByText('Sin métricas todavía')).toBeInTheDocument()
   })
 })

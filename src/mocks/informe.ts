@@ -35,7 +35,7 @@ function textoDeSemana(semana: string): string {
 function pub(
   n: number,
   semana: string,
-  extra: Partial<PublicacionDelInforme> & Pick<PublicacionDelInforme, 'formato' | 'alcance'>,
+  extra: Partial<PublicacionDelInforme> & Pick<PublicacionDelInforme, 'formato' | 'base'>,
 ): PublicacionDelInforme {
   const [a, m, d] = semana.split('-').map(Number) as [number, number, number]
   const dia = new Date(a, m - 1, d + n)
@@ -47,6 +47,7 @@ function pub(
     fecha,
     diaSemana: dias[dia.getDay()] as string,
     hora: 19,
+    baseTexto: extra.red === 'tiktok' ? 'vistas' : 'alcance',
     copy: 'Ejemplo de publicación',
     enlace: `/?item=informe-${n}&mes=${semana.slice(0, 7)}`,
     portadaUrl: portadaDemo(n, extra.formato === 'Reel' ? 'Reel' : 'Foto'),
@@ -64,7 +65,6 @@ export function informeDemo(semana = lunesPasado()): InformeListo {
       'Esta semana publicaste 4 veces y 2 publicaciones rindieron por encima de lo habitual. Los reels siguen siendo lo que más alcance te da.',
     resumen: {
       cantidad: 4,
-      medianaAlcance: 980,
       vecesLoHabitual: 1.2,
       rindieron: 2,
       normales: 1,
@@ -73,14 +73,17 @@ export function informeDemo(semana = lunesPasado()): InformeListo {
     loHabitual: {
       periodoTexto: 'las últimas 8 semanas',
       cantidad: 18,
-      medianaAlcance: 820,
+      porRed: [
+        { red: 'instagram', baseTexto: 'alcance', mediana: 820, cantidad: 12 },
+        { red: 'tiktok', baseTexto: 'vistas', mediana: 1500, cantidad: 6 },
+      ],
       pocasPublicaciones: false,
       usaHistorialPorFaltaDeDatos: false,
     },
     mejores: [
       pub(4, semana, {
         formato: 'Reel',
-        alcance: 2140,
+        base: 2140,
         vecesLoHabitual: 2.6,
         rendimiento: 'rindio',
         superaA: 16,
@@ -89,17 +92,19 @@ export function informeDemo(semana = lunesPasado()): InformeListo {
         porQue: 'El reel del 2x1 del viernes llegó a 2.140 cuentas, 2,6 veces lo habitual.',
       }),
       pub(1, semana, {
-        formato: 'Carrusel',
-        alcance: 1050,
+        formato: 'Video',
+        red: 'tiktok',
+        base: 1950,
         vecesLoHabitual: 1.3,
         rendimiento: 'rindio',
-        superaA: 12,
-        deOtras: 17,
-        porQue: 'El carrusel de productos nuevos rindió 1,3 veces lo habitual.',
+        superaA: 4,
+        deOtras: 5,
+        porQue:
+          'El video de TikTok con los productos nuevos tuvo 1.950 vistas, 1,3 veces lo habitual en TikTok.',
       }),
       pub(2, semana, {
         formato: 'Foto',
-        alcance: 910,
+        base: 910,
         vecesLoHabitual: 1.1,
         rendimiento: 'normal',
         superaA: 9,
@@ -109,7 +114,7 @@ export function informeDemo(semana = lunesPasado()): InformeListo {
     ],
     peor: pub(6, semana, {
       formato: 'Foto',
-      alcance: 410,
+      base: 410,
       vecesLoHabitual: 0.5,
       rendimiento: 'no_rindio',
       superaA: 1,
