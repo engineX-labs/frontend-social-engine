@@ -30,23 +30,79 @@ const EN_ERROR: InformeEnError = {
 }
 
 describe('informe semanal', () => {
-  it('muestra el resumen, las mejores, la peor y la recomendación', async () => {
+  it('arranca por el veredicto y sigue con la mejor, las que le siguen, la peor y la recomendación', async () => {
     fijarInforme(informeDemo('2026-11-23'))
     await montar('/informe?semana=2026-11-23')
-    expect(await screen.findByRole('heading', { name: 'Tu informe semanal' })).toBeInTheDocument()
-    expect(screen.getByText('Semana del 23 al 29 de noviembre')).toBeInTheDocument()
-    const mejores = within(screen.getByRole('region', { name: 'Lo que mejor funcionó' }))
-    expect(mejores.getAllByRole('listitem')).toHaveLength(3)
-    expect(mejores.getByText(/2,6 veces lo habitual/, { selector: 'span' })).toBeInTheDocument()
-    expect(mejores.getAllByText('Rindió')).toHaveLength(2)
+    const veredicto = within(await screen.findByRole('region', { name: 'Cómo fue tu semana' }))
+    expect(veredicto.getByRole('heading', { name: /Tu informe semanal/ })).toBeInTheDocument()
+    expect(veredicto.getByText('Semana del 23 al 29 de noviembre')).toBeInTheDocument()
+    expect(veredicto.getByText('1,2 veces lo habitual')).toBeInTheDocument()
+    expect(veredicto.getByText('Buena semana')).toBeInTheDocument()
+    expect(
+      veredicto.getByRole('list', { name: 'Tus publicaciones de la semana' }),
+    ).toHaveTextContent('2 rindieron1 normal1 no rindió')
+
+    const mejor = within(screen.getByRole('region', { name: 'La mejor de la semana' }))
+    expect(mejor.getByText('2,6 veces lo habitual')).toBeInTheDocument()
+    expect(mejor.getByText(/El reel del 2x1/)).toBeInTheDocument()
+
+    const siguientes = within(screen.getByRole('region', { name: 'También anduvieron' }))
+    expect(siguientes.getAllByRole('article')).toHaveLength(2)
     // cada red con su medida: alcance en Instagram, vistas en TikTok
-    expect(mejores.getByText(/de vistas/)).toBeInTheDocument()
-    expect(screen.getByText('Lo habitual en TikTok: 1.500 de vistas')).toBeInTheDocument()
-    const peor = within(screen.getByRole('region', { name: 'Lo que menos funcionó' }))
-    expect(peor.getByText('No rindió')).toBeInTheDocument()
+    expect(siguientes.getByText('vistas')).toBeInTheDocument()
+    expect(siguientes.getByText('de alcance')).toBeInTheDocument()
+    expect(siguientes.getByText('1 vez lo habitual')).toBeInTheDocument()
+
+    expect(
+      within(screen.getByRole('region', { name: 'La que menos funcionó' })).getByText(
+        '0,5 veces lo habitual',
+      ),
+    ).toBeInTheDocument()
     expect(
       within(screen.getByRole('region', { name: 'Para esta semana' })).getByText(/sumá uno más/),
     ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: 'Cómo medimos' })).getByText(/contamos las vistas/),
+    ).toHaveTextContent('En TikTok contamos las vistas: lo habitual es 1.500.')
+  })
+
+  it('una semana floja lo dice con los mismos cortes que cada publicación', async () => {
+    const informe = informeDemo('2026-11-23')
+    fijarInforme({ ...informe, resumen: { ...informe.resumen, vecesLoHabitual: 0.8 } })
+    await montar('/informe?semana=2026-11-23')
+    expect(await screen.findByText('Semana floja')).toBeInTheDocument()
+    expect(screen.getByText('0,8 veces lo habitual')).toBeInTheDocument()
+  })
+
+  it('sin cifra de la semana muestra cuántas publicaciones hubo, sin veredicto', async () => {
+    const informe = informeDemo('2026-11-23')
+    fijarInforme({ ...informe, resumen: { ...informe.resumen, vecesLoHabitual: undefined } })
+    await montar('/informe?semana=2026-11-23')
+    const veredicto = within(await screen.findByRole('region', { name: 'Cómo fue tu semana' }))
+    expect(veredicto.getByText('4 publicaciones')).toBeInTheDocument()
+    expect(veredicto.queryByText(/semana$/i)).not.toBeInTheDocument()
+  })
+
+  it('con una sola publicación no muestra los bloques que quedarían vacíos', async () => {
+    const informe = informeDemo('2026-11-23')
+    fijarInforme({ ...informe, mejores: informe.mejores.slice(0, 1), peor: undefined })
+    await montar('/informe?semana=2026-11-23')
+    expect(
+      await screen.findByRole('region', { name: 'Tu publicación de la semana' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'También anduvieron' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'La que menos funcionó' })).not.toBeInTheDocument()
+  })
+
+  it('«Preguntale a Fidel» abre el chat', async () => {
+    fijarInforme(informeDemo('2026-11-23'))
+    await montar('/informe?semana=2026-11-23')
+    const boton = await screen.findByRole('button', { name: 'Preguntale a Fidel' })
+    // En escritorio la barra arranca abierta: se pliega para ver que el botón la abre.
+    await userEvent.click(screen.getByRole('button', { name: 'Plegar a Fidel' }))
+    expect(screen.queryByRole('button', { name: 'Plegar a Fidel' })).not.toBeInTheDocument()
+    await userEvent.click(boton)
+    expect(await screen.findByRole('button', { name: 'Plegar a Fidel' })).toBeInTheDocument()
   })
 
   it('el enlace de cada publicación la abre en el calendario', async () => {

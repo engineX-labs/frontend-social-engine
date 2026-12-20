@@ -1,26 +1,19 @@
-import { getRouteApi, Link } from '@tanstack/react-router'
-import { ArrowUpRight, RotateCw } from 'lucide-react'
+import { getRouteApi } from '@tanstack/react-router'
+import { MessageCircle, RotateCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { mensajeDeApi } from '@/api/errores'
 import { esSinInforme, mensajeDeReintentar, useInforme, useReintentarInforme } from '@/api/informe'
-import { IconoRed } from '@/components/IconoRed'
-import { Portada } from '@/components/Portada'
 import { EstadoError } from '@/components/estados'
 import { AvatarFidel } from '@/components/ui/AvatarFidel'
 import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
-import {
-  type InformeEnError,
-  type InformeListo,
-  mesDelEnlace,
-  type PublicacionDelInforme,
-  type Rendimiento,
-  TEXTO_RENDIMIENTO,
-  textoVeces,
-} from '@/domain/informe'
-import { num } from '@/lib/formato'
+import type { InformeEnError, InformeListo } from '@/domain/informe'
+import { useFidel } from '@/features/chat/contexto'
 import { NOMBRE_RED } from '@/lib/redes'
 import { cn } from '@/lib/utils'
+import { Aparecer } from './movimiento'
+import { Chica, Destacada, EnFila } from './Publicaciones'
+import { Veredicto } from './Veredicto'
 
 const ruta = getRouteApi('/informe')
 
@@ -33,7 +26,7 @@ export function InformeView() {
   const informe = useInforme(semana)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6">
       {informe.isPending ? (
         <Cargando />
       ) : informe.isError ? (
@@ -65,12 +58,10 @@ function Titulo({ children }: { children?: ReactNode }) {
 
 function Cargando() {
   return (
-    <div role="status" aria-label="Cargando el informe" className="space-y-4">
-      <Esqueleto className="h-8 w-64" />
-      <Esqueleto className="h-16 w-full" />
-      {Array.from({ length: 3 }, (_, i) => (
-        <Esqueleto key={i} className="h-32 w-full" />
-      ))}
+    <div role="status" aria-label="Cargando el informe" className="space-y-6">
+      <Esqueleto className="h-72 w-full rounded-3xl" />
+      <Esqueleto className="h-5 w-56" />
+      <Esqueleto className="aspect-[4/5] w-full rounded-2xl sm:aspect-auto sm:h-80" />
     </div>
   )
 }
@@ -114,128 +105,100 @@ function EnError({ informe }: { informe: InformeEnError }) {
   )
 }
 
+/**
+ * Estilo «resumen de app»: primero el veredicto de la semana y después un bloque grande por idea
+ * (la mejor, las que le siguen, la que menos funcionó, qué hacer y cómo se mide).
+ */
 function Listo({ informe }: { informe: InformeListo }) {
-  const { resumen, loHabitual } = informe
+  const [mejor, ...siguientes] = informe.mejores
+  const unaSola = mejor !== undefined && siguientes.length === 0 && !informe.peor
   return (
     <>
-      <Titulo>Semana {informe.semanaTexto}</Titulo>
+      <Veredicto informe={informe} />
 
-      <section aria-label="Resumen de la semana" className="space-y-3">
-        <p className="m-0 text-[15px] leading-relaxed">{informe.saludo}</p>
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0 text-[13px]">
-          <Dato>
-            {resumen.cantidad} {resumen.cantidad === 1 ? 'publicación' : 'publicaciones'}
-          </Dato>
-          {resumen.rindieron > 0 && <Dato>{resumen.rindieron} rindieron sobre lo habitual</Dato>}
-          {loHabitual.porRed.map((r) => (
-            <Dato key={r.red}>
-              Lo habitual en {NOMBRE_RED[r.red]}: {num(r.mediana)} de {r.baseTexto}
-            </Dato>
-          ))}
-        </ul>
-        {loHabitual.pocasPublicaciones && (
-          <p className="m-0 rounded-lg border border-line bg-raised px-4 py-3 text-sm text-muted">
-            Todavía hay pocas publicaciones para comparar
-            {loHabitual.usaHistorialPorFaltaDeDatos ? ' (se usó todo el historial)' : ''}: tomalo
-            como una referencia.
-          </p>
-        )}
-      </section>
-
-      <Seccion titulo="Lo que mejor funcionó">
-        <ol className="m-0 list-none space-y-3 p-0">
-          {informe.mejores.map((p) => (
-            <TarjetaPublicacion key={p.id} pub={p} />
-          ))}
-        </ol>
-      </Seccion>
-
-      {informe.peor && (
-        <Seccion titulo="Lo que menos funcionó">
-          <ol className="m-0 list-none p-0">
-            <TarjetaPublicacion pub={informe.peor} />
-          </ol>
-        </Seccion>
+      {mejor && (
+        <Bloque titulo={unaSola ? 'Tu publicación de la semana' : 'La mejor de la semana'}>
+          <Destacada pub={mejor} />
+        </Bloque>
       )}
 
-      <Seccion titulo="Para esta semana">
-        <div className="flex gap-3 rounded-lg bg-fidel-soft p-4">
-          <AvatarFidel tamano="sm" />
-          <p className="m-0 text-[15px] leading-relaxed">{informe.recomendacion.texto}</p>
-        </div>
-      </Seccion>
+      {siguientes.length > 0 && (
+        <Bloque titulo="También anduvieron">
+          <div className="grid grid-cols-2 gap-3">
+            {siguientes.map((p) => (
+              <Chica key={p.id} pub={p} />
+            ))}
+          </div>
+        </Bloque>
+      )}
+
+      {informe.peor && (
+        <Bloque titulo="La que menos funcionó">
+          <EnFila pub={informe.peor} />
+        </Bloque>
+      )}
+
+      <Bloque titulo="Para esta semana">
+        <Recomendacion texto={informe.recomendacion.texto} />
+      </Bloque>
+
+      <Bloque titulo="Cómo medimos">
+        <ComoMedimos loHabitual={informe.loHabitual} />
+      </Bloque>
     </>
   )
 }
 
-function Dato({ children }: { children: ReactNode }) {
+function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <li className="rounded-full border border-hairline bg-raised px-3 py-1 font-semibold">
-      {children}
-    </li>
+    <Aparecer>
+      <section aria-label={titulo} className="space-y-3 border-t border-hairline pt-6">
+        <h2 className="m-0 text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
+          {titulo}
+        </h2>
+        {children}
+      </section>
+    </Aparecer>
   )
 }
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Recomendacion({ texto }: { texto: string }) {
+  const { abrir } = useFidel()
   return (
-    <section aria-label={titulo} className="space-y-3">
-      <h2 className="m-0 text-base font-bold">{titulo}</h2>
-      {children}
-    </section>
+    <div className="rounded-2xl bg-fidel-soft p-5">
+      <p className="m-0 flex items-center gap-2.5 text-[13px] font-bold">
+        <AvatarFidel tamano="sm" />
+        Fidel
+      </p>
+      <p className="m-0 mt-3 text-lg leading-snug font-semibold tracking-tight">{texto}</p>
+      <Boton variante="primario" tamano="lg" className="mt-4 w-full sm:w-auto" onClick={abrir}>
+        <MessageCircle className="size-4" aria-hidden="true" />
+        Preguntale a Fidel
+      </Boton>
+    </div>
   )
 }
 
-const ESTILO_RENDIMIENTO: Record<Rendimiento, string> = {
-  rindio: 'bg-accent-soft text-accent-ink',
-  normal: 'bg-inset text-muted',
-  no_rindio: 'bg-inset text-danger',
-}
+/** Con pocas publicaciones la mediana puede tener decimales (4,5): se muestran. */
+const MEDIANA = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 
-function TarjetaPublicacion({ pub }: { pub: PublicacionDelInforme }) {
+function ComoMedimos({ loHabitual }: { loHabitual: InformeListo['loHabitual'] }) {
   return (
-    <li className="flex gap-3 rounded-lg border border-hairline bg-raised p-3">
-      <div className="aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-md sm:w-24">
-        <Portada url={pub.portadaUrl ?? null} />
-      </div>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
-          <IconoRed red={pub.red} className="size-3.5" />
-          <span>
-            {pub.formato} de {NOMBRE_RED[pub.red]} · {pub.diaSemana} {pub.fecha}
-          </span>
-          {pub.rendimiento && (
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 text-[11px] font-bold',
-                ESTILO_RENDIMIENTO[pub.rendimiento],
-              )}
-            >
-              {TEXTO_RENDIMIENTO[pub.rendimiento]}
-            </span>
-          )}
-        </p>
-        <p className="m-0 text-sm font-semibold">
-          {pub.base !== undefined && pub.baseTexto ? (
-            <>
-              <span className="cifra">{num(pub.base)}</span> de {pub.baseTexto}
-            </>
-          ) : (
-            'Sin métricas todavía'
-          )}
-          {pub.vecesLoHabitual !== undefined && (
-            <span className="font-normal text-muted"> · {textoVeces(pub.vecesLoHabitual)}</span>
-          )}
-        </p>
-        {pub.porQue && <p className="m-0 text-sm leading-relaxed">{pub.porQue}</p>}
-        <Link
-          to="/"
-          search={{ item: pub.id, mes: mesDelEnlace(pub.enlace) }}
-          className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-ink underline-offset-2 hover:underline"
-        >
-          Ver en el calendario
-          <ArrowUpRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      </div>
-    </li>
+    <div className="space-y-3 text-[13px] leading-relaxed text-muted">
+      <p className="m-0">
+        Comparamos cada publicación con lo habitual de su red en {loHabitual.periodoTexto}.
+      </p>
+      {loHabitual.porRed.length > 0 && (
+        <ul className="m-0 list-none space-y-1 p-0">
+          {loHabitual.porRed.map((r) => (
+            <li key={r.red}>
+              En <b className="text-ink">{NOMBRE_RED[r.red]}</b> contamos{' '}
+              {r.baseTexto === 'vistas' ? 'las vistas' : 'el alcance'}: lo habitual es{' '}
+              <b className="cifra text-ink">{MEDIANA.format(r.mediana)}</b>.
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

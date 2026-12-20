@@ -76,9 +76,34 @@ export const TEXTO_RENDIMIENTO: Record<Rendimiento, string> = {
   no_rindio: 'No rindió',
 }
 
-/** «2 veces lo habitual», «0,6 veces lo habitual». */
+const VECES = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
+
+/** La cifra sola: 2 → «2», 0.6 → «0,6». */
+export const numVeces = (veces: number) => VECES.format(veces)
+
+/** «2 veces lo habitual», «0,6 veces lo habitual», «1 vez lo habitual». */
 export function textoVeces(veces: number): string {
-  return `${String(veces).replace('.', ',')} veces lo habitual`
+  return `${numVeces(veces)} ${numVeces(veces) === '1' ? 'vez' : 'veces'} lo habitual`
+}
+
+/**
+ * Cómo fue la semana, con los mismos cortes con los que el backend clasifica cada publicación
+ * (`app/metricas/score.py`): así el veredicto nunca contradice los sellos de las publicaciones.
+ */
+export type Veredicto = 'buena' | 'normal' | 'floja'
+export const UMBRAL_RINDIO = 1.1
+export const UMBRAL_NO_RINDIO = 0.9
+
+export function veredicto(veces: number): Veredicto {
+  if (veces >= UMBRAL_RINDIO) return 'buena'
+  if (veces <= UMBRAL_NO_RINDIO) return 'floja'
+  return 'normal'
+}
+
+export const TEXTO_VEREDICTO: Record<Veredicto, string> = {
+  buena: 'Buena semana',
+  normal: 'Semana normal',
+  floja: 'Semana floja',
 }
 
 /** El mes del enlace al calendario (`/?item=…&mes=2026-11`), para abrirlo con el router. */

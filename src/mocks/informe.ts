@@ -105,7 +105,7 @@ export function informeDemo(semana = lunesPasado()): InformeListo {
       pub(2, semana, {
         formato: 'Foto',
         base: 910,
-        vecesLoHabitual: 1.1,
+        vecesLoHabitual: 1,
         rendimiento: 'normal',
         superaA: 9,
         deOtras: 17,
