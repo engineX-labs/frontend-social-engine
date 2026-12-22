@@ -463,3 +463,27 @@ describe('cómo se resuelve qué abre ?item=', () => {
     expect(await screen.findByText(/No encontramos este elemento/)).toBeInTheDocument()
   })
 })
+
+describe('detalle: opciones de Instagram', () => {
+  it('muestra lo elegido y avisa qué colaboradores no aceptó Instagram', async () => {
+    const p = await programadaNueva({
+      opciones: {
+        colaboradores: ['ana', 'beto'],
+        primerComentario: 'Link en la bio',
+        comentariosHabilitados: true,
+      },
+    })
+    avanzarPieza(p.id, 'publicada', { colaboradoresRechazados: ['beto'] })
+    await montar(`/?item=${p.id}`)
+    expect(await screen.findByText('@ana, @beto')).toBeInTheDocument()
+    expect(screen.getByText('Link en la bio')).toBeInTheDocument()
+    expect(screen.getByText(/Instagram no aceptó a @beto como colaborador/)).toBeInTheDocument()
+  })
+
+  it('sin opciones no hay sección', async () => {
+    const p = await programadaNueva()
+    await montar(`/?item=${p.id}`)
+    await screen.findByText('Hola desde el test')
+    expect(screen.queryByText('Más opciones')).not.toBeInTheDocument()
+  })
+})

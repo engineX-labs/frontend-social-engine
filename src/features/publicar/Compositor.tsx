@@ -13,6 +13,7 @@ import {
 import { ConfirmarDialogo } from '@/components/ConfirmarDialogo'
 import { Boton } from '@/components/ui/Boton'
 import { admitePortada, ETIQUETA_TIPO, limiteDeTexto, TIPOS_POR_RED } from '@/domain/publicacion'
+import { admiteOpcionesInstagram, admiteReelDePrueba } from '@/domain/opcionesInstagram'
 import type { Medio, Programada, TipoPieza } from '@/domain/types'
 import { claveDia } from '@/lib/fecha'
 import { NOMBRE_RED } from '@/lib/redes'
@@ -28,6 +29,14 @@ import {
   type ValoresPieza,
 } from './envio'
 import { OpcionesTikTokForm } from './OpcionesTikTokForm'
+import {
+  alCambiarTipo,
+  contarActivas,
+  INSTAGRAM_INICIAL,
+  sinArchivosQuitados,
+  type ValoresInstagram,
+} from './opcionesInstagram'
+import { OpcionesInstagramForm } from './OpcionesInstagramForm'
 import { opcionesTikTokIniciales } from './opcionesTiktok'
 import { conReintentoSiProcesando } from './reintento'
 import { SelectorRed } from './SelectorRed'
@@ -36,6 +45,10 @@ import { SubidaMedios } from './SubidaMedios'
 
 const CAMPO =
   'min-h-11 w-full rounded-md border border-line bg-raised px-3 py-2 text-base outline-none transition-[border-color] duration-(--dur-fast) ease-brand placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus-ring) disabled:opacity-60 aria-[invalid=true]:border-danger'
+
+/** Reconoce los problemas de «Más opciones», los de acá y los que devuelve el backend. */
+const PROBLEMA_DE_OPCIONES =
+  /colaborador|etiquet|primer comentario|reel de prueba|de prueba|usuario de Instagram|opciones/i
 
 interface Props {
   /**
@@ -63,6 +76,7 @@ function valoresIniciales(diaInicial: string | undefined, hoy: string): ValoresP
     medios: [],
     portada: '',
     opciones: {},
+    instagram: INSTAGRAM_INICIAL,
   }
 }
 
@@ -110,6 +124,9 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
   /** Un id por envío del formulario: un reintento o un doble clic repite el mismo y nunca duplica. */
   const idEnvio = useRef(nuevoIdDePieza())
   const enviando = useRef(false)
+  const [masOpciones, setMasOpciones] = useState(false)
+  /** Se eligió otra cuenta, que no llega a los seguidores, con el reel de prueba prendido. */
+  const [pruebaPerdida, setPruebaPerdida] = useState(false)
 
   const redId = useWatch({ control, name: 'redId' })
   const tipo = useWatch({ control, name: 'tipo' })
@@ -120,6 +137,7 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
     [portada],
   )
   const opciones = useWatch({ control, name: 'opciones' })
+  const instagram = useWatch({ control, name: 'instagram' })
   const texto = useWatch({ control, name: 'texto' })
   const red = redes.data?.find((r) => r.id === redId)
   const tiposDeLaRed = red ? TIPOS_POR_RED[red.red] : []
@@ -134,6 +152,33 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
     if (redes.data?.length === 1 && !getValues('redId')) setValue('redId', redes.data[0]!.id)
   }, [redes.data, getValues, setValue])
 
+  const cambiarInstagram = (v: ValoresInstagram) => setValue('instagram', v, { shouldDirty: true })
+
+  // Una pieza guardada (o copiada) como reel de prueba en una cuenta que ya no llega a los seguidores.
+  const pruebaSinCupo =
+    red?.red === 'instagram' && instagram.reelDePrueba !== '' && !admiteReelDePrueba(red.seguidores)
+  useEffect(() => {
+    if (!pruebaSinCupo) return
+    setValue('instagram', { ...getValues('instagram'), reelDePrueba: '' })
+  }, [pruebaSinCupo, getValues, setValue])
+
+  const sacamosPrueba =
+    tipo === 'reel' &&
+    red !== undefined &&
+    !admiteReelDePrueba(red.seguidores) &&
+    (pruebaPerdida || inicial.instagram.reelDePrueba !== '')
+
+  /** Muestra lo que falta; si es de «Más opciones», abre el apartado para que se vea. */
+  const mostrarProblemas = (lista: string[], valores: ValoresPieza) => {
+    setProblemas(lista)
+    if (
+      red?.red === 'instagram' &&
+      contarActivas(valores.instagram) > 0 &&
+      lista.some((p) => PROBLEMA_DE_OPCIONES.test(p))
+    )
+      setMasOpciones(true)
+  }
+
   const mostrarAviso = () =>
     requestAnimationFrame(() => {
       avisoRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -143,17 +188,21 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
   const elegirRed = (nuevaId: string) => {
     const nueva = redes.data?.find((r) => r.id === nuevaId)
     setValue('redId', nuevaId, { shouldDirty: true })
+    if (getValues('instagram').reelDePrueba && !admiteReelDePrueba(nueva?.seguidores))
+      setPruebaPerdida(true)
     // Un tipo que la red nueva no tiene se quita; no se adivina otro.
     if (nueva && tipo && !TIPOS_POR_RED[nueva.red].includes(tipo)) {
       setValue('tipo', '', { shouldDirty: true })
       setValue('portada', '', { shouldDirty: true })
       setValue('opciones', {}, { shouldDirty: true })
+      cambiarInstagram(INSTAGRAM_INICIAL)
     }
   }
 
   const elegirTipo = (nuevo: TipoPieza) => {
     setValue('tipo', nuevo, { shouldDirty: true })
     if (!admitePortada(nuevo)) setValue('portada', '', { shouldDirty: true })
+    if (nuevo !== tipo) cambiarInstagram(alCambiarTipo(getValues('instagram'), nuevo))
     // Las opciones de TikTok dependen de si es video o fotos: se vuelven a pedir.
     setValue(
       'opciones',
@@ -187,7 +236,7 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 422)
-        setProblemas(e.problemas.length ? e.problemas : [e.message])
+        mostrarProblemas(e.problemas.length ? e.problemas : [e.message], getValues())
       else
         setErrorEnvio(
           mensajeDePublicar(
@@ -216,7 +265,7 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
       onGuardada(nueva, accion)
     } catch (e) {
       if (e instanceof ApiError && e.status === 422)
-        setProblemas(e.problemas.length ? e.problemas : [e.message])
+        mostrarProblemas(e.problemas.length ? e.problemas : [e.message], getValues())
       else if (tipoDeConflicto(e) === 'estado')
         // La pieza cambió mientras se editaba. Las mutaciones ya la volvieron a pedir; lo escrito se queda.
         setErrorEnvio(
@@ -236,8 +285,8 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
     handleSubmit(
       (valores) => {
         if (!pieza) return
-        const r = armarCambios(valores, inicial, pieza, red?.red, accion, Date.now())
-        setProblemas(r.problemas)
+        const r = armarCambios(valores, inicial, pieza, red?.red, accion, Date.now(), red)
+        mostrarProblemas(r.problemas, valores)
         setErrorEnvio(null)
         if (!r.cambios) return mostrarAviso()
         if (r.sinCambios) {
@@ -255,8 +304,14 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
   const enviar = (accion: AccionDeEnvio) =>
     handleSubmit(
       (valores) => {
-        const { cuerpo, problemas: faltan } = armarCuerpo(valores, red?.red, accion, Date.now())
-        setProblemas(faltan)
+        const { cuerpo, problemas: faltan } = armarCuerpo(
+          valores,
+          red?.red,
+          accion,
+          Date.now(),
+          red,
+        )
+        mostrarProblemas(faltan, valores)
         setErrorEnvio(null)
         if (!cuerpo) return mostrarAviso()
         if (accion === 'publicar_ahora')
@@ -329,7 +384,12 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
             <SubidaMedios
               tipo={tipo}
               valor={medios}
-              onChange={(m) => setValue('medios', m, { shouldDirty: true })}
+              onChange={(m) => {
+                setValue('medios', m, { shouldDirty: true })
+                const antes = getValues('instagram')
+                const despues = sinArchivosQuitados(antes, m)
+                if (despues !== antes) cambiarInstagram(despues)
+              }}
               onOcupado={setSubiendoMedios}
               disabled={pendiente}
             />
@@ -451,6 +511,30 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
               180 días. «Publicar ahora» ignora la fecha.
             </p>
           </fieldset>
+
+          {red.red === 'instagram' && admiteOpcionesInstagram(tipo) && (
+            <div className="grid gap-2">
+              {sacamosPrueba && (
+                <p
+                  role="status"
+                  className="m-0 rounded-lg border border-line bg-raised p-3 text-sm text-muted"
+                >
+                  Sacamos el reel de prueba: Instagram pide 200 seguidores.
+                </p>
+              )}
+              <OpcionesInstagramForm
+                tipo={tipo}
+                medios={medios}
+                seguidores={red.seguidores}
+                valor={instagram}
+                onChange={cambiarInstagram}
+                abierto={masOpciones}
+                onAbierto={setMasOpciones}
+                disabled={pendiente}
+                claseCampo={CAMPO}
+              />
+            </div>
+          )}
         </>
       )}
 

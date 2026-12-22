@@ -34,7 +34,7 @@ import {
   situacionDe,
   type SituacionProgramada,
 } from '@/domain/publicacion'
-import type { Programada } from '@/domain/types'
+import type { OpcionesInstagram, Programada } from '@/domain/types'
 import { EtiquetaEstado } from '@/features/calendario/EtiquetaEstado'
 import { notaDeEstado } from '@/features/calendario/estado'
 import { Compositor } from '@/features/publicar/Compositor'
@@ -482,6 +482,14 @@ function DetalleProgramada({
         </p>
       )}
 
+      {!!pieza.colaboradoresRechazados?.length && (
+        <p className="m-0 rounded-lg border border-line bg-raised p-3 text-sm font-semibold">
+          Instagram no aceptó a {pieza.colaboradoresRechazados.map((u) => `@${u}`).join(', ')} como{' '}
+          {pieza.colaboradoresRechazados.length === 1 ? 'colaborador' : 'colaboradores'}. La
+          publicación salió igual.
+        </p>
+      )}
+
       <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-4">
         <Campo etiqueta="Red">
           {NOMBRE_RED[pieza.red]}
@@ -563,6 +571,8 @@ function DetalleProgramada({
         )}
       </Seccion>
 
+      {pieza.opciones && <OpcionesElegidas opciones={pieza.opciones} />}
+
       {(pieza.urlPublicada || pieza.itemId) && (
         <div className="flex flex-col gap-2">
           {pieza.urlPublicada && (
@@ -581,6 +591,40 @@ function DetalleProgramada({
         </div>
       )}
     </>
+  )
+}
+
+/** Lo elegido en «Más opciones» de Instagram. */
+function OpcionesElegidas({ opciones }: { opciones: OpcionesInstagram }) {
+  const usuarios = (xs: string[]) => [...new Set(xs)].map((u) => `@${u}`).join(', ')
+  const filas: [string, string][] = []
+  if (opciones.colaboradores?.length)
+    filas.push(['Colaboradores invitados', usuarios(opciones.colaboradores)])
+  if (opciones.etiquetas?.length)
+    filas.push(['Personas etiquetadas', usuarios(opciones.etiquetas.map((e) => e.usuario))])
+  if (opciones.primerComentario) filas.push(['Primer comentario', opciones.primerComentario])
+  if (opciones.comentariosHabilitados === false) filas.push(['Comentarios', 'Desactivados'])
+  if (opciones.reelDePrueba)
+    filas.push([
+      'Reel de prueba',
+      opciones.reelDePrueba === 'automatico'
+        ? 'Pasa a normal solo, si funciona bien'
+        : 'Pasa a normal cuando lo decidas en Instagram',
+    ])
+  if (!filas.length) return null
+  return (
+    <Seccion titulo="Más opciones">
+      <dl className="m-0 grid gap-3">
+        {filas.map(([etiqueta, valor]) => (
+          <div key={etiqueta} className="min-w-0">
+            <dt className="text-xs text-muted">{etiqueta}</dt>
+            <dd className="m-0 mt-0.5 text-sm font-semibold break-words whitespace-pre-wrap">
+              {valor}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Seccion>
   )
 }
 
