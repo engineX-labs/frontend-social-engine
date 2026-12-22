@@ -114,6 +114,14 @@ function Cargando() {
   )
 }
 
+/**
+ * Adónde volver después de ingresar: la misma dirección (sin el hash de Clerk). Así el botón «Ver informe» del
+ * aviso por WhatsApp (`/?informe=<lunes>`) abre el informe aunque haya que iniciar sesión antes.
+ */
+function direccionActual(): string {
+  return window.location.pathname + window.location.search
+}
+
 function PantallaIngreso({ vencida, registro }: { vencida: boolean; registro: ModoDeRegistro }) {
   const [vista, setVista] = useState<'ingreso' | 'registro'>('ingreso')
   const puedeRegistrarse = registro !== 'invitacion'
@@ -137,7 +145,7 @@ function PantallaIngreso({ vencida, registro }: { vencida: boolean; registro: Mo
             <SignUp routing="hash" fallbackRedirectUrl="/" />
           )
         ) : (
-          <SignIn routing="hash" fallbackRedirectUrl="/" />
+          <SignIn routing="hash" fallbackRedirectUrl={direccionActual()} />
         )}
         {puedeRegistrarse && (
           <p className="m-0 text-sm text-muted">
