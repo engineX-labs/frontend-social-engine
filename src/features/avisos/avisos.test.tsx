@@ -30,7 +30,7 @@ async function escribir(numero: string) {
   await userEvent.click(boton('Continuar'))
 }
 
-beforeEach(() => vi.stubEnv('VITE_WHATSAPP_HABILITADO', 'true'))
+beforeEach(() => vi.stubEnv('VITE_WHATSAPP_HABILITADO', undefined))
 afterEach(() => vi.unstubAllEnvs())
 
 describe('Avisos por WhatsApp', () => {
@@ -134,7 +134,7 @@ describe('Avisos por WhatsApp', () => {
   })
 
   it('con la bandera apagada no aparece ni pregunta al backend', async () => {
-    vi.stubEnv('VITE_WHATSAPP_HABILITADO', '')
+    vi.stubEnv('VITE_WHATSAPP_HABILITADO', 'false')
     const pedido = vi.fn()
     server.use(
       http.get('*/api/whatsapp', () => {
