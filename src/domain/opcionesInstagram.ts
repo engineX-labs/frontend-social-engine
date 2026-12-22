@@ -20,7 +20,7 @@ export const admiteReelDePrueba = (seguidores: number | null | undefined): boole
 
 const hayRepetidos = (xs: string[]) => new Set(xs).size !== xs.length
 const usuariosMal = (usuarios: string[]) =>
-  usuarios
+  [...new Set(usuarios)]
     .filter((u) => !USUARIO.test(u))
     .map((u) =>
       u ? `«${u}» no es un usuario de Instagram válido` : 'Falta escribir a quién etiquetás',
@@ -52,7 +52,7 @@ export function validarOpcionesInstagram(
   if (cuenta && colaboradores.some((c) => c.toLowerCase() === cuenta.username.toLowerCase()))
     problemas.push('No podés invitar a tu propia cuenta como colaboradora')
 
-  problemas.push(...new Set(usuariosMal(etiquetas.map((e) => e.usuario))))
+  problemas.push(...usuariosMal(etiquetas.map((e) => e.usuario)))
   if (etiquetas.length > MAX_ETIQUETAS)
     problemas.push(`Podés etiquetar hasta ${MAX_ETIQUETAS} personas`)
   if (hayRepetidos(etiquetas.map((e) => `${e.medioUrl}\n${e.usuario.toLowerCase()}`)))

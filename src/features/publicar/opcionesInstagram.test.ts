@@ -32,6 +32,7 @@ describe('validarOpcionesInstagram', () => {
     ['foto', [a], { colaboradores: ['a', 'b', 'c', 'd'] }, /hasta 3 colaboradores/],
     ['foto', [a], { colaboradores: ['ana', 'ANA'] }, /colaborador repetido/],
     ['foto', [a], { colaboradores: ['ana!'] }, /no es un usuario/],
+    ['carrusel', [a, b], { etiquetas: [en('a b', a), en('a b', b)] }, /no es un usuario/],
     ['foto', [a], { colaboradores: ['MiCuenta'] }, /propia cuenta/],
     ['foto', [a], { etiquetas: [en('', a)] }, /Falta escribir/],
     ['foto', [a], { etiquetas: [en('ana', a), en('Ana', a)] }, /dos veces/],

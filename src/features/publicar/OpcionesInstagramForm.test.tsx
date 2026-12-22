@@ -114,7 +114,7 @@ describe('EtiquetarPersonas', () => {
     expect(ultimo.etiquetas).toEqual([])
   })
 
-  it('se arrastra, y soltarla no agrega otra', () => {
+  it('se arrastra desde donde se agarró; un toque con temblor no la mueve ni agrega otra', () => {
     render(
       <Controlado inicial={{ etiquetas: [{ usuario: 'ana', medioUrl: a.url, x: 0.5, y: 0.5 }] }} />,
     )
@@ -122,8 +122,11 @@ describe('EtiquetarPersonas', () => {
     const punto = screen.getByRole('button', { name: /^Etiqueta de @ana/ })
     punto.setPointerCapture = vi.fn()
     punto.hasPointerCapture = () => true
-    fireEvent.pointerDown(punto, { pointerId: 1 })
-    fireEvent.pointerMove(punto, { pointerId: 1, clientX: 120, clientY: 90 })
+    // El centro está en (200, 250): se agarra 10 px a la derecha y 10 más abajo.
+    fireEvent.pointerDown(punto, { pointerId: 1, clientX: 210, clientY: 260 })
+    fireEvent.pointerMove(punto, { pointerId: 1, clientX: 212, clientY: 260 })
+    expect(ultimo.etiquetas[0]).toMatchObject({ x: 0.5, y: 0.5 })
+    fireEvent.pointerMove(punto, { pointerId: 1, clientX: 130, clientY: 100 })
     fireEvent.click(punto)
     expect(ultimo.etiquetas).toEqual([{ usuario: 'ana', medioUrl: a.url, x: 0.1, y: 0.1 }])
   })

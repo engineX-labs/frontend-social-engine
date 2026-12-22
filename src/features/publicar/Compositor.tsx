@@ -519,7 +519,9 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
                   role="status"
                   className="m-0 rounded-lg border border-line bg-raised p-3 text-sm text-muted"
                 >
-                  Sacamos el reel de prueba: Instagram pide 200 seguidores.
+                  {red.seguidores == null
+                    ? 'Sacamos el reel de prueba: Instagram pide 200 seguidores y todavía no tenemos el dato de esta cuenta.'
+                    : 'Sacamos el reel de prueba: Instagram pide 200 seguidores.'}
                 </p>
               )}
               <OpcionesInstagramForm

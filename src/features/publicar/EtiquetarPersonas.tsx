@@ -14,6 +14,8 @@ import type { EtiquetaInstagram, Medio } from '@/domain/types'
 import { cn } from '@/lib/utils'
 
 const PASO = 0.02
+/** Píxeles que hay que mover para que cuente como arrastre y no como un toque. */
+const UMBRAL = 4
 /** De 0 a 1 con 4 decimales: alcanza para un punto exacto y deja los valores legibles. */
 const acotar = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 10_000) / 10_000
 const porciento = (n: number | null | undefined) => Math.round((n ?? 0.5) * 100)
@@ -45,6 +47,8 @@ export function EtiquetarPersonas({ medios, valor, onChange, disabled, claseCamp
   const [sinVista, setSinVista] = useState<string[]>([])
   const imagenRef = useRef<HTMLDivElement>(null)
   const enfocarNueva = useRef(false)
+  /** Dónde se agarró la etiqueta y a qué distancia de su centro (en fracción de la imagen). */
+  const agarre = useRef({ x: 0, y: 0, dx: 0, dy: 0, arrastrando: false })
   const listaRef = useRef<HTMLUListElement>(null)
   const medio = medios.find((m) => m.url === elegido) ?? medios[0]
   const lleno = valor.length >= MAX_ETIQUETAS
@@ -164,11 +168,24 @@ export function EtiquetarPersonas({ medios, valor, onChange, disabled, claseCamp
                 aria-label={`Etiqueta de ${etiqueta.usuario ? `@${etiqueta.usuario.replace(/^@/, '')}` : 'una persona sin nombre'}, a ${porciento(etiqueta.x)} % de la izquierda y ${porciento(etiqueta.y)} % de arriba. Movela con las flechas.`}
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => moverConTeclado(e, indice, etiqueta)}
-                onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  const punto = puntoDe(e)
+                  agarre.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    dx: punto ? punto.x - (etiqueta.x ?? 0.5) : 0,
+                    dy: punto ? punto.y - (etiqueta.y ?? 0.5) : 0,
+                    arrastrando: false,
+                  }
+                }}
                 onPointerMove={(e) => {
                   if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+                  const g = agarre.current
+                  if (Math.hypot(e.clientX - g.x, e.clientY - g.y) >= UMBRAL) g.arrastrando = true
                   const punto = puntoDe(e)
-                  if (punto) cambiar(indice, punto)
+                  if (g.arrastrando && punto)
+                    cambiar(indice, { x: acotar(punto.x - g.dx), y: acotar(punto.y - g.dy) })
                 }}
                 style={{
                   left: `${(etiqueta.x ?? 0.5) * 100}%`,
