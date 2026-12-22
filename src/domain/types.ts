@@ -93,6 +93,23 @@ export interface OpcionesTikTok {
   videoCoverTimestampMs?: number
 }
 
+/** Persona etiquetada en un archivo. En imágenes, `x` e `y` van de 0 a 1 desde arriba a la izquierda. */
+export interface EtiquetaInstagram {
+  usuario: string
+  medioUrl: string
+  x?: number | null
+  y?: number | null
+}
+
+/** Opciones de Instagram («Más opciones»): foto, carrusel y reel. */
+export interface OpcionesInstagram {
+  colaboradores?: string[] | null
+  etiquetas?: EtiquetaInstagram[] | null
+  primerComentario?: string | null
+  comentariosHabilitados?: boolean | null
+  reelDePrueba?: 'automatico' | 'manual' | null
+}
+
 /** Pieza que el comercio guardó, programó o publicó desde la app. */
 export interface Programada {
   tipo: 'programada'
@@ -118,6 +135,10 @@ export interface Programada {
   urlPublicada: string | null
   /** Id de la publicación (con métricas) cuando ya se enlazó. */
   itemId: string | null
+  /** Solo en Instagram: las de TikTok no se devuelven. Puede faltar en respuestas viejas. */
+  opciones?: OpcionesInstagram | null
+  /** Colaboradores que Instagram no aceptó al publicar. */
+  colaboradoresRechazados?: string[]
 }
 
 export interface RedConectada {
@@ -126,6 +147,8 @@ export interface RedConectada {
   username: string
   /** Salud de la conexión; `null` si todavía no se midió. */
   salud: string | null
+  /** Último dato del sync; `null` (o ausente) si todavía no hay. */
+  seguidores?: number | null
 }
 
 export interface OpcionesTikTokRed {

@@ -9,6 +9,7 @@ import {
   valoresDePieza,
   type ValoresPieza,
 } from './envio'
+import { INSTAGRAM_INICIAL } from './opcionesInstagram'
 
 const AHORA = Date.UTC(2026, 10, 17, 15, 0) // 12:00 en Buenos Aires
 const foto: Medio = { url: 'https://mock.zernio.test/medios/a.jpg', tipo: 'imagen' }
@@ -22,6 +23,7 @@ const base = (extra: Partial<ValoresPieza> = {}): ValoresPieza => ({
   medios: [foto],
   portada: '',
   opciones: {},
+  instagram: INSTAGRAM_INICIAL,
   ...extra,
 })
 const opcionesTikTok = {

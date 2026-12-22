@@ -7,8 +7,16 @@ import {
   validarFecha,
   validarPieza,
 } from '@/domain/publicacion'
+import type { CuentaInstagram } from '@/domain/opcionesInstagram'
 import type { Medio, OpcionesTikTok, Programada, Red, TipoPieza } from '@/domain/types'
 import { aUtcDesdeBA, claveDia } from '@/lib/fecha'
+import {
+  FALTA_ELEGIR_GRADUACION,
+  INSTAGRAM_INICIAL,
+  opcionesDeValores,
+  valoresDeOpciones,
+  type ValoresInstagram,
+} from './opcionesInstagram'
 import { opcionesTikTokIniciales } from './opcionesTiktok'
 
 /** Lo que el formulario del compositor guarda. Fecha y hora van en hora de Buenos Aires. */
@@ -24,6 +32,8 @@ export interface ValoresPieza {
   /** URL de la portada elegida (solo reel y video), o vacío. */
   portada: string
   opciones: OpcionesTikTok
+  /** «Más opciones» de Instagram. */
+  instagram: ValoresInstagram
 }
 
 export type AccionDeEnvio = 'borrador' | 'programar' | 'publicar_ahora'
@@ -66,6 +76,20 @@ export const esquemaValores = z.object({
     commercialContentType: z.string().optional(),
     videoCoverTimestampMs: z.number().optional(),
   }),
+  instagram: z.object({
+    colaboradores: z.string(),
+    etiquetas: z.array(
+      z.object({
+        usuario: z.string(),
+        medioUrl: z.string(),
+        x: z.number().nullish(),
+        y: z.number().nullish(),
+      }),
+    ),
+    primerComentario: z.string(),
+    comentariosHabilitados: z.boolean(),
+    reelDePrueba: z.enum(['', 'sin_elegir', 'automatico', 'manual']),
+  }),
 })
 
 export interface ResultadoEnvio {
@@ -106,6 +130,7 @@ export function armarCuerpo(
   red: Red | undefined,
   accion: AccionDeEnvio,
   ahora: number,
+  cuenta?: CuentaInstagram,
 ): ResultadoEnvio {
   if (!red || !v.redId) return { cuerpo: null, problemas: ['Elegí en qué red publicar'] }
   if (!v.tipo) return { cuerpo: null, problemas: ['Elegí qué vas a publicar'] }
@@ -116,6 +141,10 @@ export function armarCuerpo(
   // Las historias no llevan texto: el compositor no lo pide y no se manda aunque quede escrito.
   const texto = v.tipo === 'historia' ? null : v.texto.trim() || null
   const opciones = red === 'tiktok' ? v.opciones : null
+  const opcionesInstagram = red === 'instagram' ? opcionesDeValores(v.instagram, v.tipo) : null
+  // También en un borrador: guardarlo así perdería sin avisar que era de prueba.
+  if (red === 'instagram' && v.tipo === 'reel' && v.instagram.reelDePrueba === 'sin_elegir')
+    problemas.push(FALTA_ELEGIR_GRADUACION)
   const hayFecha = v.fecha !== '' && v.hora !== ''
   if ((v.fecha !== '') !== (v.hora !== '') && accion !== 'publicar_ahora')
     problemas.push('Completá la fecha y la hora, o dejá las dos vacías')
@@ -123,7 +152,17 @@ export function armarCuerpo(
     hayFecha && accion !== 'publicar_ahora' ? fechaHoraAUtc(v.fecha, v.hora) : null
 
   if (accion !== 'borrador') {
-    problemas.push(...validarPieza({ red, tipo: v.tipo, texto, medios: v.medios, opciones }))
+    problemas.push(
+      ...validarPieza({
+        red,
+        tipo: v.tipo,
+        texto,
+        medios: v.medios,
+        opciones,
+        opcionesInstagram,
+        cuenta,
+      }),
+    )
     if (accion === 'programar') {
       if (!hayFecha) {
         if (v.fecha === '' && v.hora === '')
@@ -144,7 +183,7 @@ export function armarCuerpo(
       medios: v.medios,
       ...(admitePortada(v.tipo) && v.portada ? { portadaUrl: v.portada } : {}),
       ...(programadaPara ? { programadaPara } : {}),
-      ...(opciones ? { opciones } : {}),
+      ...(opciones ? { opciones } : opcionesInstagram ? { opciones: opcionesInstagram } : {}),
     },
     problemas: [],
   }
@@ -166,6 +205,7 @@ export function valoresDePieza(p: Programada): ValoresPieza {
       p.red === 'tiktok' && (p.formato === 'video' || p.formato === 'fotos')
         ? opcionesTikTokIniciales(p.formato)
         : {},
+    instagram: p.red === 'instagram' ? valoresDeOpciones(p.opciones) : INSTAGRAM_INICIAL,
   }
 }
 
@@ -205,6 +245,7 @@ export function armarCambios(
   red: Red | undefined,
   accion: AccionDeEdicion,
   ahora: number,
+  cuenta?: CuentaInstagram,
 ): ResultadoEdicion {
   const opcionesTocadas = JSON.stringify(v.opciones) !== JSON.stringify(inicial.opciones)
   const paraValidar: ValoresPieza = {
@@ -213,7 +254,7 @@ export function armarCambios(
   }
   const reglas: AccionDeEnvio =
     accion === 'guardar' ? (pieza.estado === 'programada' ? 'programar' : 'borrador') : accion
-  const r = armarCuerpo(paraValidar, red, reglas, ahora)
+  const r = armarCuerpo(paraValidar, red, reglas, ahora, cuenta)
   if (!r.cuerpo) return { cambios: null, problemas: r.problemas, sinCambios: false }
   const c = r.cuerpo
   const cambios: CambiosProgramada = {}
@@ -229,6 +270,13 @@ export function armarCambios(
     if (alMinuto(pieza.fecha) !== alMinuto(c.programadaPara ?? null))
       cambios.programadaPara = c.programadaPara ?? null
   }
-  if (opcionesTocadas && c.opciones) cambios.opciones = c.opciones
+  if (red === 'tiktok') {
+    if (opcionesTocadas && c.opciones) cambios.opciones = c.opciones
+  } else {
+    // Se comparan como se mandan: `null` las quita.
+    const antes = opcionesDeValores(inicial.instagram, inicial.tipo)
+    const despues = opcionesDeValores(v.instagram, v.tipo)
+    if (JSON.stringify(antes) !== JSON.stringify(despues)) cambios.opciones = despues
+  }
   return { cambios, problemas: [], sinCambios: Object.keys(cambios).length === 0 }
 }
