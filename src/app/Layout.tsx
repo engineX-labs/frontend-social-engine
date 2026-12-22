@@ -63,7 +63,8 @@ function EnlaceDelDock({
       to={to}
       activeOptions={{ exact: true, includeSearch: false }}
       activeProps={{ 'aria-current': 'page', className: 'bg-inset text-ink' }}
-      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold text-muted transition-colors duration-(--dur-fast) ease-brand select-none [-webkit-tap-highlight-color:transparent] active:text-ink"
+      inactiveProps={{ className: 'text-muted' }}
+      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors duration-(--dur-fast) ease-brand select-none [-webkit-tap-highlight-color:transparent] active:text-ink"
     >
       <Icono className="size-5" aria-hidden="true" />
       <span className="truncate">{texto}</span>
@@ -71,11 +72,12 @@ function EnlaceDelDock({
   )
 }
 
+/** Fondo casi opaco (no `bg-glass`): pasa por encima de fotos y los textos se tienen que leer igual. */
 function DockDeSecciones() {
   return (
     <nav
       aria-label="Secciones"
-      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-[calc(1rem+3.5rem+0.75rem)] z-30 flex h-14 items-stretch gap-1 rounded-full border border-glass-line bg-glass p-1 shadow-pop backdrop-blur-xl backdrop-saturate-150"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-[calc(1rem+3.5rem+0.75rem)] z-30 flex h-14 items-stretch gap-1 rounded-full border border-glass-line bg-raised/92 p-1 shadow-pop backdrop-blur-xl backdrop-saturate-150"
     >
       <EnlaceDelDock to="/" Icono={CalendarDays} texto="Calendario" />
       <EnlaceDelDock to="/feed" Icono={LayoutGrid} texto="Publicaciones" />
