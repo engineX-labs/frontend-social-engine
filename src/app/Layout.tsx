@@ -40,11 +40,47 @@ function EnlaceDeSeccion({
       to={to}
       activeOptions={{ exact: true, includeSearch: false }}
       activeProps={{ 'aria-current': 'page', className: 'bg-inset text-ink' }}
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-muted transition-colors duration-(--dur-fast) ease-brand hover:text-ink max-sm:px-2.5"
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-muted transition-colors duration-(--dur-fast) ease-brand hover:text-ink"
     >
       <Icono className="size-4" aria-hidden="true" />
-      <span className="max-sm:sr-only">{texto}</span>
+      <span>{texto}</span>
     </Link>
+  )
+}
+
+/** En el celular las secciones van en un dock fijo abajo, al lado del botón de Fidel. */
+function EnlaceDelDock({
+  to,
+  Icono,
+  texto,
+}: {
+  to: '/' | '/feed' | '/informe'
+  Icono: typeof CalendarDays
+  texto: string
+}) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact: true, includeSearch: false }}
+      activeProps={{ 'aria-current': 'page', className: 'bg-inset text-ink' }}
+      className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold text-muted transition-colors duration-(--dur-fast) ease-brand select-none [-webkit-tap-highlight-color:transparent] active:text-ink"
+    >
+      <Icono className="size-5" aria-hidden="true" />
+      <span className="truncate">{texto}</span>
+    </Link>
+  )
+}
+
+function DockDeSecciones() {
+  return (
+    <nav
+      aria-label="Secciones"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 right-[calc(1rem+3.5rem+0.75rem)] z-30 flex h-14 items-stretch gap-1 rounded-full border border-glass-line bg-glass p-1 shadow-pop backdrop-blur-xl backdrop-saturate-150"
+    >
+      <EnlaceDelDock to="/" Icono={CalendarDays} texto="Calendario" />
+      <EnlaceDelDock to="/feed" Icono={LayoutGrid} texto="Publicaciones" />
+      {informeHabilitado() && <EnlaceDelDock to="/informe" Icono={FileText} texto="Informe" />}
+    </nav>
   )
 }
 
@@ -76,13 +112,15 @@ function Marco() {
         <Link to="/" aria-label="social engine, ir al calendario" className="rounded-md">
           <Marca />
         </Link>
-        <nav aria-label="Secciones" className="flex items-center gap-1">
-          <EnlaceDeSeccion to="/" Icono={CalendarDays} texto="Calendario" />
-          <EnlaceDeSeccion to="/feed" Icono={LayoutGrid} texto="Publicaciones" />
-          {informeHabilitado() && (
-            <EnlaceDeSeccion to="/informe" Icono={FileText} texto="Informe" />
-          )}
-        </nav>
+        {escritorio && (
+          <nav aria-label="Secciones" className="flex items-center gap-1">
+            <EnlaceDeSeccion to="/" Icono={CalendarDays} texto="Calendario" />
+            <EnlaceDeSeccion to="/feed" Icono={LayoutGrid} texto="Publicaciones" />
+            {informeHabilitado() && (
+              <EnlaceDeSeccion to="/informe" Icono={FileText} texto="Informe" />
+            )}
+          </nav>
+        )}
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {comercio && (
             <Link
@@ -147,6 +185,7 @@ function Marco() {
           </div>
         </main>
       </div>
+      {!escritorio && <DockDeSecciones />}
       {!escritorio && <HojaFidel />}
       <Toaster
         theme={tema}

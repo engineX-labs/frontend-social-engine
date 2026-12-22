@@ -118,6 +118,22 @@ describe('shell en el celular', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  it('las secciones van en un dock abajo, no en la cabecera', async () => {
+    montar('/')
+    await screen.findByRole('heading', { name: 'Calendario' })
+    const dock = screen.getByRole('navigation', { name: 'Secciones' })
+    expect(dock.closest('header')).toBeNull()
+    expect(dock).toHaveClass('fixed')
+    expect(within(dock).getByRole('link', { name: 'Calendario' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(within(dock).getByRole('link', { name: 'Publicaciones' })).toHaveAttribute(
+      'href',
+      '/feed',
+    )
+  })
+
   it('el botón flotante abre a Fidel como hoja y Escape la cierra', async () => {
     montar('/')
     await screen.findByRole('heading', { name: 'Calendario' })
