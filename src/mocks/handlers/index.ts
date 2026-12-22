@@ -7,6 +7,7 @@ import { ideasHandlers } from './ideas'
 import { informeHandlers } from './informe'
 import { publicacionHandlers } from './publicacion'
 import { registroHandlers } from './registro'
+import { whatsappHandlers } from './whatsapp'
 
 export const handlers = [
   ...calendarioHandlers,
@@ -16,6 +17,7 @@ export const handlers = [
   ...publicacionHandlers,
   ...registroHandlers,
   ...contextoHandlers,
+  ...whatsappHandlers,
   ...chatHandlers,
 ]
 

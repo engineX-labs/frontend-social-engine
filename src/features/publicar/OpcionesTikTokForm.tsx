@@ -7,7 +7,7 @@ import { Esqueleto } from '@/components/ui/Esqueleto'
 import { PRIVACIDAD_PUBLICA } from '@/domain/publicacion'
 import type { OpcionesTikTok, OpcionesTikTokRed } from '@/domain/types'
 import { cn } from '@/lib/utils'
-import { Interruptor } from './Interruptor'
+import { Interruptor } from '@/components/ui/Interruptor'
 import { etiquetaPrivacidad, formatearDuracion } from './opcionesTiktok'
 
 const CLASES_TARJETA =

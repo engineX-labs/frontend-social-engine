@@ -8,6 +8,7 @@ import { AvatarFidel } from '@/components/ui/AvatarFidel'
 import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
 import type { InformeEnError, InformeListo } from '@/domain/informe'
+import { InvitacionWhatsapp } from '@/features/avisos/InvitacionWhatsapp'
 import { useFidel } from '@/features/chat/contexto'
 import { NOMBRE_RED } from '@/lib/redes'
 import { cn } from '@/lib/utils'
@@ -74,6 +75,7 @@ function SinInforme() {
         Todavía no hay informe de esta semana. Llega los lunes, con lo que pasó en tus redes la
         semana anterior.
       </p>
+      <InvitacionWhatsapp />
     </>
   )
 }
@@ -145,6 +147,8 @@ function Listo({ informe }: { informe: InformeListo }) {
       <Bloque titulo="Cómo medimos">
         <ComoMedimos loHabitual={informe.loHabitual} />
       </Bloque>
+
+      <InvitacionWhatsapp />
     </>
   )
 }

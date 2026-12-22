@@ -7,6 +7,7 @@ import { fijarInforme } from '@/mocks/informe'
 import { reiniciarProgramadas } from '@/mocks/programadas'
 import { reiniciarRegistro } from '@/mocks/registro'
 import { server } from '@/mocks/server'
+import { reiniciarWhatsapp } from '@/mocks/whatsapp'
 import { clerkPrueba } from './clerk'
 
 // Clerk necesita red y una clave real: en los tests se usa un doble (ver `clerk.tsx`).
@@ -24,6 +25,7 @@ afterEach(() => {
   reiniciarProgramadas()
   reiniciarRegistro()
   reiniciarContexto()
+  reiniciarWhatsapp()
   fijarInforme(undefined)
   clerkPrueba.restablecer()
   registrarProveedorDeToken(null)
