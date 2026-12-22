@@ -77,12 +77,13 @@ export function contarActivas(v: ValoresInstagram): number {
 }
 
 /**
- * Al cambiar de tipo se conserva lo que sigue valiendo: las etiquetas dependen de los archivos y el
- * reel de prueba, de que sea un reel. Una historia no lleva nada.
+ * Al cambiar de tipo se conserva lo que sigue valiendo. Las etiquetas quedan porque los archivos
+ * también (`sinArchivosQuitados` saca las de los que se quiten); el reel de prueba, solo en un reel.
+ * Una historia no lleva nada.
  */
 export function alCambiarTipo(v: ValoresInstagram, nuevo: TipoPieza): ValoresInstagram {
   if (!admiteOpcionesInstagram(nuevo)) return INSTAGRAM_INICIAL
-  return { ...v, etiquetas: [], reelDePrueba: nuevo === 'reel' ? v.reelDePrueba : '' }
+  return { ...v, reelDePrueba: nuevo === 'reel' ? v.reelDePrueba : '' }
 }
 
 /** Si se quita un archivo, sus etiquetas se van con él. Reordenar no cambia nada. */

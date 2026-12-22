@@ -410,6 +410,20 @@ describe('con la bandera prendida', () => {
       expect(nuevas()).toHaveLength(0)
     })
 
+    it('pasar de Foto a Carrusel conserva las etiquetas; quitar el archivo se las lleva', async () => {
+      await montar('/?nueva=true')
+      await panel()
+      const usuario = await prepararFotoDeInstagram()
+      await usuario.click(screen.getByText('Más opciones'))
+      await usuario.click(screen.getByRole('button', { name: 'Agregar etiqueta' }))
+      await usuario.type(screen.getByLabelText('Usuario de la etiqueta 1'), 'beto')
+      await usuario.click(screen.getByRole('radio', { name: 'Carrusel' }))
+      expect(screen.getByLabelText('Usuario de la etiqueta 1')).toHaveValue('beto')
+      await usuario.click(screen.getByRole('button', { name: 'Quitar «look.jpg»' }))
+      expect(screen.queryByLabelText('Usuario de la etiqueta 1')).not.toBeInTheDocument()
+      expect(screen.getByText('Más opciones')).toHaveTextContent(/^Más opciones$/)
+    })
+
     it('pasar a Historia borra las opciones', async () => {
       await montar('/?nueva=true')
       await panel()

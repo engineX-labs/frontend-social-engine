@@ -103,7 +103,7 @@ describe('valores del formulario', () => {
 
   it('cambiar de tipo conserva lo que vale; quitar un archivo se lleva sus etiquetas', () => {
     const x = con({ primerComentario: 'x', etiquetas: [en('ana', v)], reelDePrueba: 'manual' })
-    expect(alCambiarTipo(x, 'foto')).toEqual(con({ primerComentario: 'x' }))
+    expect(alCambiarTipo(x, 'foto')).toEqual({ ...x, reelDePrueba: '' })
     expect(alCambiarTipo(x, 'historia')).toEqual(INSTAGRAM_INICIAL)
     const e = con({ etiquetas: [en('ana', a), en('beto', b)] })
     expect(sinArchivosQuitados(e, [b, a])).toBe(e)
