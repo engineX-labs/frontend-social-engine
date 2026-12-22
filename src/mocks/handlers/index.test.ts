@@ -6,10 +6,11 @@ import { ideasHandlers } from './ideas'
 import { informeHandlers } from './informe'
 import { publicacionHandlers } from './publicacion'
 import { registroHandlers } from './registro'
+import { whatsappHandlers } from './whatsapp'
 import { handlersPara } from './index'
 
 describe('handlersPara', () => {
-  it('"todo" simula calendario, feed, ideas, informe, publicar, alta, contexto y chat (demo y tests)', () => {
+  it('"todo" simula calendario, feed, ideas, informe, publicar, alta, contexto, whatsapp y chat (demo y tests)', () => {
     expect(handlersPara('todo')).toEqual([
       ...calendarioHandlers,
       ...feedHandlers,
@@ -18,6 +19,7 @@ describe('handlersPara', () => {
       ...publicacionHandlers,
       ...registroHandlers,
       ...contextoHandlers,
+      ...whatsappHandlers,
       ...chatHandlers,
     ])
   })
