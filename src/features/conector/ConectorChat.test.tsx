@@ -44,6 +44,15 @@ describe('Usalo desde Claude o ChatGPT', () => {
     expect(screen.getByLabelText('Dirección del conector')).toHaveValue(URL_CONECTOR)
   })
 
+  it('ofrece publicar solo si el backend tiene la escritura prendida', () => {
+    vi.stubEnv('VITE_CONECTOR_ESCRITURA', '')
+    const { rerender } = render(<ConectorChat />)
+    expect(screen.queryByText(/programar y publicar/)).not.toBeInTheDocument()
+    vi.stubEnv('VITE_CONECTOR_ESCRITURA', 'true')
+    rerender(<ConectorChat key="otra" />)
+    expect(screen.getByText(/la foto o el video los subís acá/)).toBeInTheDocument()
+  })
+
   it('avisa a quién le llegan los datos', () => {
     render(<ConectorChat />)
     expect(screen.getByText(/Anthropic en Claude, OpenAI en ChatGPT/)).toBeInTheDocument()

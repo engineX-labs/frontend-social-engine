@@ -23,6 +23,7 @@ function enlaceDeClaude(url: string) {
  */
 export function ConectorChat() {
   const url = String(import.meta.env.VITE_CONECTOR_URL ?? '').trim()
+  const escribe = import.meta.env.VITE_CONECTOR_ESCRITURA === 'true'
   const idTitulo = useId()
   if (!url) return null
   return (
@@ -32,8 +33,11 @@ export function ConectorChat() {
           Usalo desde Claude o ChatGPT
         </h2>
         <p className="m-0 text-sm text-muted">
-          Preguntale a Fidel por tus métricas y prepará publicaciones sin salir del chat que ya
-          usás. Entrás con tu misma cuenta de Social Engine.
+          Preguntale a Fidel por tus métricas y consultá tu informe y tus ideas desde el chat que ya
+          usás.{' '}
+          {escribe &&
+            'También podés armar, programar y publicar: la foto o el video los subís acá, en la web. '}
+          Entrás con tu misma cuenta de Social Engine.
         </p>
       </div>
       <div className="grid gap-5 rounded-lg border border-line bg-raised p-4 text-sm sm:p-5">
