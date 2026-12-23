@@ -14,6 +14,7 @@ import { agruparPorDia, programadasDelCalendario, type ItemCalendario, type Tipo
 import { BarraMes } from './BarraMes'
 import { desplazarSemana, diasDeSemana, mesesDeSemana, tituloDeSemana } from './semana'
 import { VistaSemana } from './VistaSemana'
+import { FilasEsqueleto, VistaSemanaFilas } from './VistaSemanaFilas'
 import { Leyenda } from './Leyenda'
 import { Grilla, GrillaEsqueleto, type Rendimientos } from './Grilla'
 import { PanelMes, PanelMesEsqueleto } from './PanelMes'
@@ -57,8 +58,8 @@ export function CalendarioView() {
     return () => clearInterval(t)
   }, [])
   const hoy = claveDia(ahora)
-  // Vista Semana: solo con la grilla de escritorio; en pantallas angostas se ignora y queda el mes.
-  const enSemana = escritorio && search.vista === 'semana'
+  // Vista Semana: siete columnas con la grilla de escritorio; en pantallas angostas, una fila por día.
+  const enSemana = search.vista === 'semana'
   const mesElegido = search.mes ?? claveMes(ahora)
   const diaSemana = search.dia ?? (hoy.startsWith(mesElegido) ? hoy : `${mesElegido}-01`)
   // En la semana el mes es el del día elegido; si la semana cruza de mes, se pide también el otro.
@@ -67,7 +68,7 @@ export function CalendarioView() {
   const otroMes = (enSemana && mesesDeSemana(diasSemana).find((m) => m !== mes)) || mes
   const ocultar = search.ocultar ?? SIN_OCULTAR
   const { data, error, isPending, isError, refetch } = useCalendario(mes)
-  const { data: dataOtroMes } = useCalendario(otroMes)
+  const { data: dataOtroMes, isError: errorOtroMes } = useCalendario(otroMes)
   // Publicar y programar: con la bandera apagada (o el backend en 404) el calendario es el de siempre,
   // sin pedir `/api/redes` ni `/api/programadas` y sin mirar `programadas` aunque llegue.
   const { disponible: conPublicar } = usePublicacionDisponible()
@@ -108,17 +109,19 @@ export function CalendarioView() {
   }, [enSemana, vista, ocultar, otroMes, mes, dataOtroMes, conPublicar])
   const sinFiltros = useMemo(() => (vista ? agruparPorDia(vista, SIN_OCULTAR) : null), [vista])
   const cantidadProgramadas = vista ? programadasDelCalendario(vista).length : 0
+  // Cada publicada se compara con la mediana de su propio mes, también en una semana que cruza.
   const rendimientos = useMemo<Rendimientos>(
     () =>
       new Map(
-        data?.resumen
-          ? conRendimiento(data.publicadas, data.resumen).map((p) => [
-              p.id,
-              { razon: p.razon, clase: p.clase },
-            ])
-          : [],
+        [data, otroMes === mes ? undefined : dataOtroMes].flatMap((d) =>
+          d?.resumen
+            ? conRendimiento(d.publicadas, d.resumen).map(
+                (p) => [p.id, { razon: p.razon, clase: p.clase }] as const,
+              )
+            : [],
+        ),
       ),
-    [data],
+    [data, dataOtroMes, otroMes, mes],
   )
 
   // Dirección del último cambio de mes: la grilla nueva entra desde ese lado.
@@ -127,6 +130,15 @@ export function CalendarioView() {
   if (mesPrevio !== mes) {
     setDireccion(mes > mesPrevio ? 1 : -1)
     setMesPrevio(mes)
+  }
+  const lunes = diasSemana[0]!
+  // Lo mismo con la semana; al entrar desde el mes no hay dirección.
+  const semanaVisible = enSemana ? lunes : null
+  const [semanaPrevia, setSemanaPrevia] = useState(semanaVisible)
+  const [direccionSemana, setDireccionSemana] = useState(0)
+  if (semanaPrevia !== semanaVisible) {
+    setDireccionSemana(semanaPrevia && semanaVisible ? (semanaVisible > semanaPrevia ? 1 : -1) : 0)
+    setSemanaPrevia(semanaVisible)
   }
 
   const diaExplicito =
@@ -191,7 +203,7 @@ export function CalendarioView() {
       onReintentarBorradores={() => void borradoresQ.refetch()}
       onItem={(id) => ir({ item: id })}
       onSoloIdeas={() => ir({ ocultar: ['publicada', 'programada'] })}
-      onVerSemana={escritorio ? () => irASemana(hoy) : undefined}
+      onVerSemana={() => irASemana(hoy)}
       onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
       onElegirDia={programarBorrador}
       agenda={agendaEnPanel && diaExplicito !== null ? agenda : undefined}
@@ -223,13 +235,17 @@ export function CalendarioView() {
           onHoy={() => ir({ mes: undefined, dia: hoy, item: undefined })}
           onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
           vista={enSemana ? 'semana' : 'mes'}
-          onVista={
-            escritorio
-              ? (v) => (v === 'semana' ? irASemana(diaSemana) : ir({ vista: undefined }))
-              : undefined
+          onVista={(v) =>
+            v === 'semana'
+              ? irASemana(diaSemana)
+              : // Se vuelve al mes del día elegido, que pudo cambiar en una semana que cruza de mes.
+                ir({ vista: undefined, ...(search.dia ? { mes } : {}) })
           }
+          angosta={!escritorio}
           semana={
-            enSemana ? { titulo: tituloDeSemana(diasSemana), onPaso: pasarSemana } : undefined
+            enSemana
+              ? { titulo: tituloDeSemana(diasSemana, !escritorio), onPaso: pasarSemana }
+              : undefined
           }
         />
         <Leyenda
@@ -249,7 +265,11 @@ export function CalendarioView() {
         <AvisoPrimerSync />
         {isPending && (
           <div role="status" aria-label="Cargando el mes" className="flex flex-col gap-4">
-            <GrillaEsqueleto escritorio={escritorio} />
+            {enSemana && !escritorio ? (
+              <FilasEsqueleto />
+            ) : (
+              <GrillaEsqueleto escritorio={escritorio} />
+            )}
           </div>
         )}
         {isError && (
@@ -260,18 +280,38 @@ export function CalendarioView() {
         )}
         {hayDatos && (
           <>
-            {data.publicadas.length +
-              (data.historias?.length ?? 0) +
-              data.ideas.length +
-              cantidadProgramadas ===
-              0 && (
-              <p className="rounded-xl bg-inset/60 px-4 py-3 text-sm text-muted">
-                {conPublicar
-                  ? 'Este mes todavía no tiene publicaciones, piezas programadas ni ideas.'
-                  : 'Este mes todavía no tiene publicaciones ni ideas.'}
-              </p>
-            )}
-            {enSemana && porDiaSemana ? (
+            {/* En las filas cada día ya dice si está vacío, y la semana puede traer días de otro mes. */}
+            {!(enSemana && !escritorio) &&
+              data.publicadas.length +
+                (data.historias?.length ?? 0) +
+                data.ideas.length +
+                cantidadProgramadas ===
+                0 && (
+                <p className="rounded-xl bg-inset/60 px-4 py-3 text-sm text-muted">
+                  {conPublicar
+                    ? 'Este mes todavía no tiene publicaciones, piezas programadas ni ideas.'
+                    : 'Este mes todavía no tiene publicaciones ni ideas.'}
+                </p>
+              )}
+            {enSemana && porDiaSemana && !escritorio ? (
+              <VistaSemanaFilas
+                key={lunes}
+                dias={diasSemana}
+                hoy={hoy}
+                porDia={porDiaSemana}
+                rendimientos={rendimientos}
+                direccion={direccionSemana}
+                conFiltros={ocultar.length > 0}
+                sinDatos={
+                  otroMes !== mes && !dataOtroMes
+                    ? { mes: otroMes, error: errorOtroMes }
+                    : undefined
+                }
+                onItem={abrir}
+                onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
+                onPaso={pasarSemana}
+              />
+            ) : enSemana && porDiaSemana ? (
               <VistaSemana
                 dias={diasSemana}
                 hoy={hoy}

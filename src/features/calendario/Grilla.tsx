@@ -14,6 +14,7 @@ import { nombreDia, resumenDia, type ItemCalendario } from './agrupar'
 import { chipsQueEntran, conFallosPrimero } from './capacidad'
 import { ChipProgramada } from './ChipProgramada'
 import { ChipHistoria } from './Historias'
+import { COLOR_PUNTO } from './formato'
 import { TIPO_ARRASTRE } from './panelMes'
 import { IndicadorRendimiento } from './Rendimiento'
 
@@ -313,12 +314,6 @@ function NumeroDia({ numero, esHoy, fuera }: { numero: number; esHoy?: boolean; 
       {numero}
     </span>
   )
-}
-
-const COLOR_PUNTO: Record<ClaseRendimiento, string> = {
-  sube: 'bg-success',
-  normal: 'bg-muted',
-  baja: 'bg-danger',
 }
 
 /**

@@ -763,8 +763,11 @@ describe('Vista Semana', () => {
     await waitFor(() => expect(busqueda(router).vista).toBe('semana'))
     expect(busqueda(router).dia).toBe('2026-11-18')
   })
+})
 
-  it('en pantalla angosta se ignora y queda el mes', async () => {
+describe('Vista Semana en pantalla angosta', () => {
+  beforeEach(() => {
+    prender()
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
       media: query,
@@ -775,9 +778,133 @@ describe('Vista Semana', () => {
       onchange: null,
       dispatchEvent: () => false,
     }))
-    montar('/?mes=2026-11&vista=semana')
-    await screen.findByRole('heading', { name: /Noviembre/ })
-    expect(screen.queryByRole('list', { name: 'Semana' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Vista del calendario' })).toBeNull()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const dia = (semana: HTMLElement, name: string) =>
+    within(within(semana).getByRole('listitem', { name }))
+
+  it('el selector está a la vista y lleva a la semana en filas, y vuelve al mes', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19')
+    await screen.findByRole('list', { name: 'Días del mes' })
+    await userEvent.click(screen.getByRole('button', { name: 'Semana' }))
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    expect(within(semana).getAllByRole('listitem')).toHaveLength(7)
+    expect(screen.getByRole('heading', { name: '16–22 nov 2026' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Días del mes' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Mes' }))
+    await waitFor(() => expect(busqueda(router).vista).toBeUndefined())
+    expect(await screen.findByRole('list', { name: 'Días del mes' })).toBeInTheDocument()
+  })
+
+  it('un enlace con vista=semana la abre, y ‹ › mueven de a una, también entre meses', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-26&vista=semana')
+    await screen.findByRole('list', { name: 'Semana' })
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    expect(await screen.findByRole('heading', { name: '30 nov – 6 dic 2026' })).toBeInTheDocument()
+    expect(busqueda(router).mes).toBe('2026-12')
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    expect(within(semana).getAllByRole('listitem')).toHaveLength(7)
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    expect(await screen.findByRole('heading', { name: '23–29 nov 2026' })).toBeInTheDocument()
+  })
+
+  it('tocar una portada abre su detalle', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    await userEvent.click(
+      await within(semana).findByRole('button', { name: '19:00 Video en TikTok, programada' }),
+    )
+    await waitFor(() => expect(busqueda(router).item).toBe('prog-3'))
+    expect(busqueda(router).vista).toBe('semana')
+  })
+
+  it('el puntito va solo en las publicadas, y el nombre dice el rendimiento', async () => {
+    // Una semana que cruza de mes: cada publicada se mide aunque sea del otro mes.
+    server.use(
+      http.get('*/api/calendario', ({ request }) => {
+        const mes = new URL(request.url).searchParams.get('mes')!
+        const base = calendarioDelMes('2026-11')
+        const pub = base.publicadas[0]!
+        const dias = mes === '2026-11' ? [30] : [1, 2]
+        return HttpResponse.json({
+          ...base,
+          mes,
+          resumen: { ...base.resumen, medianaAlcance: 100 },
+          publicadas: dias.map((d) => ({
+            ...pub,
+            id: `${mes}-${d}`,
+            fecha: aUtcDesdeBA(2026, Number(mes.slice(5)), d, 12, 0),
+            alcance: d === 30 ? 300 : d === 1 ? 100 : 20,
+          })),
+          ideas: [{ ...base.ideas[0]!, id: `idea-${mes}`, fecha: aUtcDesdeBA(2026, 12, 3, 9, 0) }],
+        })
+      }),
+    )
+    montar('/?mes=2026-12&dia=2026-12-01&vista=semana')
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    const sube = await within(semana).findByRole('button', { name: /publicada, 3× tu mediana/ })
+    const normal = within(semana).getByRole('button', { name: /publicada, en tu mediana/ })
+    const baja = within(semana).getByRole('button', { name: /publicada, 80% bajo tu mediana/ })
+    const clase = (el: HTMLElement) =>
+      el.querySelector<HTMLElement>('[data-rendimiento]')?.dataset.rendimiento
+    expect([sube, normal, baja].map(clase)).toEqual(['sube', 'normal', 'baja'])
+    for (const idea of within(semana).getAllByRole('button', { name: /sugerida/ }))
+      expect(clase(idea)).toBeUndefined()
+  })
+
+  it('«+» está desde hoy; un día pasado vacío lo dice', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-11-19&vista=semana&ocultar=["publicada","idea"]')
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    const pasado = dia(semana, 'martes 17 de noviembre')
+    expect(pasado.queryByRole('button')).toBeNull()
+    expect(pasado.getByText('Nada con estos filtros')).toBeInTheDocument()
+    await userEvent.click(
+      dia(semana, 'viernes 20 de noviembre').getByRole('button', {
+        name: 'Programar una publicación el viernes 20 de noviembre',
+      }),
+    )
+    await waitFor(() => expect(busqueda(router).nueva).toBe(true))
+    expect(busqueda(router).dia).toBe('2026-11-20')
+  })
+
+  it('los filtros sacan las portadas de ese tipo', async () => {
+    montar('/?mes=2026-11&dia=2026-11-19&vista=semana')
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    expect(within(semana).getAllByRole('button', { name: /, programada$/ })).not.toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: /^Programadas/ }))
+    await waitFor(() =>
+      expect(within(semana).queryByRole('button', { name: /, programada$/ })).toBeNull(),
+    )
+  })
+
+  it('si el otro mes no carga, sus días lo dicen en vez de parecer vacíos', async () => {
+    server.use(
+      http.get('*/api/calendario', ({ request }) =>
+        new URL(request.url).searchParams.get('mes') === '2026-11'
+          ? HttpResponse.json({ detalle: 'x' }, { status: 403 })
+          : HttpResponse.json(calendarioDelMes('2026-12')),
+      ),
+    )
+    montar('/?mes=2026-12&dia=2026-12-01&vista=semana')
+    const semana = await screen.findByRole('list', { name: 'Semana' })
+    expect(
+      await dia(semana, 'lunes 30 de noviembre').findByText('No pudimos cargar este día'),
+    ).toBeInTheDocument()
+  })
+
+  it('después de abrir un día del otro mes, «Mes» vuelve al mes de ese día', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-12-02&vista=semana')
+    await screen.findByRole('list', { name: 'Semana' })
+    await userEvent.click(screen.getByRole('button', { name: 'Mes' }))
+    expect(await screen.findByRole('heading', { name: 'Diciembre 2026' })).toBeInTheDocument()
+    expect(busqueda(router).dia).toBe('2026-12-02')
+  })
+
+  it('«Ver semana» de «Próximas» también está', async () => {
+    const router = montar('/?mes=2026-11')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver semana' }))
+    await waitFor(() => expect(busqueda(router).vista).toBe('semana'))
+    expect(await screen.findByRole('list', { name: 'Semana' })).toBeInTheDocument()
   })
 })
