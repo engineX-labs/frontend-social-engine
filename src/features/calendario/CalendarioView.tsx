@@ -13,6 +13,7 @@ import { Agenda } from './Agenda'
 import { agruparPorDia, programadasDelCalendario, type ItemCalendario, type Tipo } from './agrupar'
 import { BarraMes } from './BarraMes'
 import { desplazarSemana, diasDeSemana, mesesDeSemana, tituloDeSemana } from './semana'
+import { useMoverProgramada } from './useMoverProgramada'
 import { VistaSemana } from './VistaSemana'
 import { FilasEsqueleto, VistaSemanaFilas } from './VistaSemanaFilas'
 import { Leyenda } from './Leyenda'
@@ -153,6 +154,14 @@ export function CalendarioView() {
   const programarBorrador = (id: string, dia: string) => {
     if (dia < hoy) return
     ir({ item: id, programarEn: dia, mes: claveMes(dia), dia })
+  }
+  const { mover, moviendo } = useMoverProgramada()
+  const moverProgramada = (id: string, dia: string) => {
+    if (dia < hoy) return
+    const pieza = [data, dataOtroMes]
+      .flatMap((d) => (d ? programadasDelCalendario(d) : []))
+      .find((p) => p.id === id)
+    if (pieza) mover(pieza, dia)
   }
   const alternar = (tipo: Tipo) => {
     const sig = ocultar.includes(tipo) ? ocultar.filter((t) => t !== tipo) : [...ocultar, tipo]
@@ -319,6 +328,9 @@ export function CalendarioView() {
                 onItem={abrir}
                 onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
                 onSoltar={conPublicar ? programarBorrador : undefined}
+                onMover={conPublicar ? moverProgramada : undefined}
+                moviendo={moviendo}
+                abierta={search.item}
               />
             ) : (
               <motion.div
@@ -355,6 +367,9 @@ export function CalendarioView() {
                   llena={lateral}
                   onProgramar={conPublicar ? (dia) => ir({ nueva: true, dia }) : undefined}
                   onSoltar={conPublicar ? programarBorrador : undefined}
+                  onMover={conPublicar ? moverProgramada : undefined}
+                  moviendo={moviendo}
+                  abierta={search.item}
                   onDia={elegirDia}
                   onMas={(dia) => ir({ dia })}
                   onItem={abrir}

@@ -16,7 +16,7 @@ La vista Semana está apagada a propósito en pantallas angostas (`plans/redisen
 - **`VistaSemanaFilas`** (fase 1): la semana en el celular, con una fila horizontal de portadas por día.
 - **`useMoverProgramada`** (fase 2): reprogramar una pieza soltándola en otro día, en desktop.
 
-Una fase por PR, las dos contra `develop`: `feature/vista-semana-movil` y `feature/arrastrar-programadas`, desde `origin/develop` (la base actual del worktree es vieja). La segunda no depende de la primera.
+Una fase por PR, las dos contra `develop`: `feature/vista-semana-movil` y `feature/arrastrar-programadas`, desde `origin/develop` (la base actual del worktree es vieja). La segunda se apoya en la primera, porque tocan los mismos archivos: se mergea después.
 
 ## Features que va a utilizar
 

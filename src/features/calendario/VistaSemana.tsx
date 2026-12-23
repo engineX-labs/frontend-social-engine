@@ -1,5 +1,4 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
 import { IconoRed } from '@/components/IconoRed'
 import { Portada } from '@/components/Portada'
 import { PortadaPieza } from '@/components/PortadaPieza'
@@ -8,9 +7,10 @@ import { hora } from '@/lib/fecha'
 import { NOMBRE_RED } from '@/lib/redes'
 import { cn } from '@/lib/utils'
 import { nombreDia, type ItemCalendario } from './agrupar'
+import { arrastreDeProgramada } from './arrastreDeProgramada'
 import { ESTADO, textoDeEstado } from './estado'
 import { ChipHistoria } from './Historias'
-import { TIPO_ARRASTRE } from './panelMes'
+import { useSoltarEnDia } from './useSoltarEnDia'
 
 const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']
 
@@ -24,50 +24,37 @@ interface Props {
   onProgramar?: (dia: string) => void
   /** Se soltó un borrador sin fecha sobre un día desde hoy. Sin esto no se acepta. */
   onSoltar?: (id: string, dia: string) => void
+  /** Se soltó una pieza programada en otro día desde hoy. Sin esto no se pueden arrastrar. */
+  onMover?: (id: string, dia: string) => void
+  /** Piezas que se están reprogramando: van atenuadas y no se arrastran. */
+  moviendo?: ReadonlySet<string>
+  /** La pieza abierta en el panel no se arrastra: su formulario puede tener la fecha a medio editar. */
+  abierta?: string
 }
 
 /** La semana en siete columnas, con la portada grande de cada pieza. En pantallas angostas va `VistaSemanaFilas`. */
-export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar, onSoltar }: Props) {
-  const [sobre, setSobre] = useState<string | null>(null)
+export function VistaSemana({
+  dias,
+  hoy,
+  porDia,
+  onItem,
+  onProgramar,
+  onSoltar,
+  onMover,
+  moviendo,
+  abierta,
+}: Props) {
+  const soltar = useSoltarEnDia({ onSoltar, onMover })
   return (
     <ul aria-label="Semana" className="grid min-h-[26rem] flex-1 list-none grid-cols-7 gap-2 p-0">
       {dias.map((dia, i) => {
         const items = porDia.get(dia) ?? []
         const esHoy = dia === hoy
         const pasado = dia < hoy
-        const aceptaSoltar = Boolean(onSoltar) && !pasado
         return (
           <li
             key={dia}
-            onDragOver={
-              aceptaSoltar
-                ? (e) => {
-                    if (!e.dataTransfer.types.includes(TIPO_ARRASTRE)) return
-                    e.preventDefault()
-                    e.dataTransfer.dropEffect = 'move'
-                    if (sobre !== dia) setSobre(dia)
-                  }
-                : undefined
-            }
-            onDragLeave={
-              aceptaSoltar
-                ? (e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-                      setSobre((actual) => (actual === dia ? null : actual))
-                  }
-                : undefined
-            }
-            onDrop={
-              aceptaSoltar
-                ? (e) => {
-                    const id = e.dataTransfer.getData(TIPO_ARRASTRE)
-                    setSobre(null)
-                    if (!id) return
-                    e.preventDefault()
-                    onSoltar?.(id, dia)
-                  }
-                : undefined
-            }
+            {...soltar.destino(dia, !pasado)}
             aria-label={`${nombreDia(dia)}${esHoy ? ', hoy' : ''}`}
             className={cn(
               'relative flex min-w-0 flex-col gap-2 rounded-xl border p-2',
@@ -75,12 +62,12 @@ export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar, onSoltar }
               pasado && 'bg-inset/30',
             )}
           >
-            {sobre === dia && (
+            {soltar.aviso(dia) && (
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-1 z-10 grid place-items-center rounded-lg border-[1.5px] border-dashed border-accent bg-accent-soft/80 px-1 text-center text-xs font-bold text-accent-ink"
               >
-                Soltá para programar
+                {soltar.aviso(dia)}
               </span>
             )}
             <div className="flex items-baseline gap-1.5 px-0.5">
@@ -90,7 +77,13 @@ export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar, onSoltar }
               </span>
             </div>
             {items.map((it) => (
-              <TarjetaSemana key={it.id} item={it} onClick={() => onItem(it)} />
+              <TarjetaSemana
+                key={it.id}
+                item={it}
+                arrastrable={Boolean(onMover) && it.id !== abierta}
+                moviendo={moviendo?.has(it.id)}
+                onClick={() => onItem(it)}
+              />
             ))}
             {onProgramar && !pasado && (
               <button
@@ -113,24 +106,39 @@ export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar, onSoltar }
   )
 }
 
-function TarjetaSemana({ item, onClick }: { item: ItemCalendario; onClick: () => void }) {
+function TarjetaSemana({
+  item,
+  arrastrable,
+  moviendo = false,
+  onClick,
+}: {
+  item: ItemCalendario
+  arrastrable: boolean
+  moviendo?: boolean
+  onClick: () => void
+}) {
   // Una historia no tiene detalle: se muestra como en la grilla.
   if (item.tipo === 'historia') return <ChipHistoria historia={item} retraso={0} />
   if (item.tipo === 'programada') {
     const situacion = situacionDe(item)
     const { texto, Icono, color, gira, borde } = ESTADO[situacion]
     const formato = ETIQUETA_TIPO[item.formato]
+    const seArrastra = arrastrable && situacion === 'programada' && !moviendo
     return (
       <button
         type="button"
+        {...(seArrastra ? arrastreDeProgramada(item) : {})}
         onClick={onClick}
+        aria-busy={moviendo || undefined}
         aria-label={`${hora(item.fecha)} ${formato} en ${NOMBRE_RED[item.red]}, ${textoDeEstado(situacion)}`}
         className={cn(
           'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border bg-inset p-1.5 text-left text-xs transition-[border-color,transform] duration-(--dur-fast) ease-brand active:scale-[0.98]',
           situacion === 'programada' ? 'border-accent/55 hover:border-accent' : borde,
+          seArrastra && 'cursor-grab active:cursor-grabbing',
+          moviendo && 'opacity-50',
         )}
       >
-        <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-md bg-raised">
+        <span className="pointer-events-none relative block aspect-[4/5] w-full overflow-hidden rounded-md bg-raised">
           <PortadaPieza pieza={item} />
           <IconoRed
             red={item.red}

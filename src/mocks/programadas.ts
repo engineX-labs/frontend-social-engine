@@ -177,6 +177,8 @@ let piezas: Programada[] = sembrar().map(conPortada)
 /** Vuelve al estado inicial (los tests lo llaman antes de cada caso). */
 export function reiniciarProgramadas(): void {
   piezas = sembrar().map(conPortada)
+  opcionesPorPieza.clear()
+  for (const [id, opciones] of opcionesSembradas()) opcionesPorPieza.set(id, opciones)
   mockPublicacion.habilitada = true
   mockPublicacion.ahora = () => Date.now()
   mockPublicacion.forzar = null
@@ -246,7 +248,20 @@ export interface CuerpoEditar {
 }
 
 /** Estado interno: las opciones de TikTok se guardan aparte porque `Programada` no las expone. */
-const opcionesPorPieza = new Map<string, OpcionesTikTok | OpcionesInstagram | null>()
+const opcionesPorPieza = new Map(opcionesSembradas())
+
+/** Una pieza de TikTok no llega a «programada» sin sus opciones: las de ejemplo también las tienen. */
+function opcionesSembradas(): [string, OpcionesTikTok | OpcionesInstagram | null][] {
+  const video: OpcionesTikTok = {
+    privacyLevel: PRIVACIDAD_PUBLICA,
+    allowComment: true,
+    allowDuet: true,
+    allowStitch: true,
+    contentPreviewConfirmed: true,
+    expressConsentGiven: true,
+  }
+  return [['prog-3', video]]
+}
 
 /** Como el backend: solo se devuelven las de Instagram. */
 const opcionesQueSalen = (
