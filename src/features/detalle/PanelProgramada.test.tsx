@@ -300,6 +300,22 @@ describe('editar', () => {
     await waitFor(() => expect(pieza('prog-1')?.estado).toBe('programada'))
   })
 
+  it('a un borrador creado sin archivo (así los crea el conector) se le sube la foto', async () => {
+    const p = await programadaNueva({ accion: 'borrador', medios: [], programadaPara: null })
+    await montar(`/?item=${p.id}`)
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByRole('button', { name: 'Editar' }))
+    await usuario.upload(
+      await screen.findByLabelText('Elegir archivo'),
+      new File(['x'], 'look.jpg', { type: 'image/jpeg' }),
+    )
+    const guardar = screen.getByRole('button', { name: 'Guardar cambios' })
+    await waitFor(() => expect(guardar).toBeEnabled())
+    await usuario.click(guardar)
+    await waitFor(() => expect(pieza(p.id)?.medios).toHaveLength(1))
+    expect(pieza(p.id)?.estado).toBe('borrador')
+  })
+
   it('una programada solo ofrece «Guardar cambios» al editarla', async () => {
     const p = await programadaNueva()
     await montar(`/?item=${p.id}`)
