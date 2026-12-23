@@ -7,6 +7,7 @@ import { Boton } from '@/components/ui/Boton'
 import { Esqueleto } from '@/components/ui/Esqueleto'
 import { textoDeRespuesta, type Contexto } from '@/domain/contexto'
 import { AvisosWhatsapp } from '@/features/avisos/AvisosWhatsapp'
+import { ConectorChat } from '@/features/conector/ConectorChat'
 import { TusRedes } from '@/features/registro/TusRedes'
 import { EncabezadoMarca } from './EncabezadoMarca'
 import { FormularioRespuestas } from './FormularioRespuestas'
@@ -19,6 +20,7 @@ export function PerfilNegocio({ intervaloMs }: { intervaloMs?: number }) {
       <EncabezadoMarca />
       <TusRedes />
       <AvisosWhatsapp />
+      <ConectorChat />
       <Respuestas />
       <PerfilMarca intervaloMs={intervaloMs} />
     </div>
