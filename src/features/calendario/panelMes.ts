@@ -86,3 +86,5 @@ export function ritmoDelMes(datos: CalendarioMes, mes: string): RitmoDelMes {
 
 /** Tipo de dato con el que se arrastra un borrador desde «Tu mes» hasta un día de la grilla. */
 export const TIPO_ARRASTRE = 'application/x-borrador-sin-fecha'
+/** Tipo de dato con el que se arrastra una pieza programada de un día a otro. */
+export const TIPO_ARRASTRE_PROGRAMADA = 'application/x-pieza-programada'
