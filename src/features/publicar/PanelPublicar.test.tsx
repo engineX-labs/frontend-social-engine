@@ -33,7 +33,7 @@ const nuevas = () => todasLasProgramadas().filter((p) => !/^prog-\d$/.test(p.id)
 
 async function elegirRed(nombre: RegExp) {
   const usuario = userEvent.setup()
-  await usuario.click(await screen.findByRole('radio', { name: nombre }))
+  await usuario.click(await screen.findByRole('checkbox', { name: nombre }))
   return usuario
 }
 
@@ -72,7 +72,7 @@ describe('con la bandera prendida', () => {
     await usuario.click(await screen.findByRole('button', { name: 'Nueva publicación' }))
     const d = within(await panel())
     expect(router.state.location.search).toMatchObject({ nueva: true })
-    expect(await d.findByRole('radio', { name: /Instagram/ })).toBeInTheDocument()
+    expect(await d.findByRole('checkbox', { name: /Instagram/ })).toBeInTheDocument()
     await usuario.click(d.getByRole('button', { name: 'Cerrar nueva publicación' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(router.state.location.search).not.toHaveProperty('nueva')
@@ -265,7 +265,8 @@ describe('con la bandera prendida', () => {
     await usuario.click(screen.getByRole('radio', { name: 'Historia' }))
     expect(screen.getByText('Las historias no llevan texto.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Texto')).not.toBeInTheDocument()
-    await usuario.click(screen.getByRole('radio', { name: /TikTok/ }))
+    await usuario.click(screen.getByRole('checkbox', { name: /Instagram @/ }))
+    await usuario.click(screen.getByRole('checkbox', { name: /TikTok @/ }))
     expect(screen.queryByRole('radio', { name: 'Historia' })).not.toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Video' })).not.toBeChecked()
   })
@@ -274,7 +275,7 @@ describe('con la bandera prendida', () => {
     const fecha = enDias(4)
     await montar('/?nueva=true')
     await panel()
-    const usuario = await elegirRed(/TikTok/)
+    const usuario = await elegirRed(/TikTok @/)
     await usuario.click(screen.getByRole('radio', { name: 'Video' }))
     await usuario.upload(screen.getByLabelText('Elegir archivo'), archivo('local.mp4', 'video/mp4'))
     await screen.findByText('Subido')
@@ -320,7 +321,7 @@ describe('con la bandera prendida', () => {
   it('TikTok: sin el consentimiento no se puede programar', async () => {
     await montar('/?nueva=true')
     await panel()
-    const usuario = await elegirRed(/TikTok/)
+    const usuario = await elegirRed(/TikTok @/)
     await usuario.click(screen.getByRole('radio', { name: 'Video' }))
     await usuario.upload(screen.getByLabelText('Elegir archivo'), archivo('local.mp4', 'video/mp4'))
     await screen.findByText('Subido')
@@ -339,7 +340,7 @@ describe('con la bandera prendida', () => {
   it('el aviso de que el video de TikTok queda público sale al confirmar publicar ahora', async () => {
     await montar('/?nueva=true')
     await panel()
-    const usuario = await elegirRed(/TikTok/)
+    const usuario = await elegirRed(/TikTok @/)
     await usuario.click(screen.getByRole('radio', { name: 'Video' }))
     await usuario.upload(screen.getByLabelText('Elegir archivo'), archivo('local.mp4', 'video/mp4'))
     await screen.findByText('Subido')
@@ -372,7 +373,8 @@ describe('con la bandera prendida', () => {
       }
       await usuario.click(screen.getByRole('radio', { name: 'Historia' }))
       expect(screen.queryByText('Más opciones')).not.toBeInTheDocument()
-      await usuario.click(screen.getByRole('radio', { name: /TikTok/ }))
+      await usuario.click(screen.getByRole('checkbox', { name: /Instagram @/ }))
+      await usuario.click(screen.getByRole('checkbox', { name: /TikTok @/ }))
       await usuario.click(screen.getByRole('radio', { name: 'Video' }))
       expect(screen.queryByText('Más opciones')).not.toBeInTheDocument()
     })
@@ -451,5 +453,159 @@ describe('con la bandera prendida', () => {
       await waitFor(() => expect(nuevas()).toHaveLength(2))
       expect(nuevas()[1]?.opciones).toEqual({ primerComentario: 'Hola' })
     })
+  })
+})
+
+describe('en Instagram y TikTok a la vez', () => {
+  beforeEach(() => vi.stubEnv('VITE_PUBLICACION_HABILITADA', 'true'))
+  afterEach(() => vi.unstubAllEnvs())
+
+  const casilla = (nombre: RegExp) => screen.getByRole('checkbox', { name: nombre })
+  const problemas = async () =>
+    (await screen.findByText('Revisá esto antes de seguir:')).closest('[role="alert"]')
+
+  /** Una foto lista para las dos redes. */
+  async function prepararFoto() {
+    await montar('/?nueva=true')
+    await panel()
+    const usuario = await prepararFotoDeInstagram()
+    await usuario.click(casilla(/TikTok @/))
+    await usuario.click(await screen.findByRole('radio', { name: /Público/ }))
+    await usuario.click(casilla(/Revisé la vista previa/))
+    await usuario.click(casilla(/consentimiento expreso/))
+    return usuario
+  }
+
+  /** El primer pedido a TikTok falla con `respuesta`; devuelve los cuerpos que llegaron. */
+  function fallaTikTok(respuesta: () => Response) {
+    const cuerpos: { id: string; redId: string }[] = []
+    let fallo = false
+    server.use(
+      http.post('*/api/programadas', async ({ request }) => {
+        const cuerpo = (await request.clone().json()) as { id: string; redId: string }
+        cuerpos.push(cuerpo)
+        if (cuerpo.redId !== 'red-tt' || fallo) return undefined
+        fallo = true
+        return respuesta()
+      }),
+    )
+    return cuerpos
+  }
+
+  it('programa una pieza por red con la misma fecha; un doble clic no crea cuatro', async () => {
+    const usuario = await prepararFoto()
+    await usuario.dblClick(screen.getByRole('button', { name: 'Programar' }))
+    expect(await screen.findByText(/^Programada en Instagram y TikTok para el/)).toBeInTheDocument()
+    expect(nuevas()).toHaveLength(2)
+    const [a, b] = [...nuevas()].sort((x, y) => x.red.localeCompare(y.red))
+    expect(a).toMatchObject({ red: 'instagram', formato: 'foto', texto: 'Nuevo look' })
+    expect(b).toMatchObject({ red: 'tiktok', formato: 'fotos', texto: 'Nuevo look' })
+    expect(b!.fecha).toBe(a!.fecha)
+    expect(b!.medios).toEqual(a!.medios)
+    expect(b!.id).not.toBe(a!.id)
+  })
+
+  it('guarda un borrador para cada red', async () => {
+    await montar('/?nueva=true')
+    await panel()
+    const usuario = await elegirRed(/Instagram/)
+    await usuario.click(casilla(/TikTok @/))
+    expect(screen.queryByRole('radio', { name: 'Historia' })).not.toBeInTheDocument()
+    await usuario.click(screen.getByRole('radio', { name: 'Reel' }))
+    await usuario.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+    await waitFor(() => expect(nuevas()).toHaveLength(2))
+    expect(
+      nuevas()
+        .map((p) => p.formato)
+        .sort(),
+    ).toEqual(['reel', 'video'])
+  })
+
+  it('publicar ahora nombra las dos cuentas al confirmar', async () => {
+    const usuario = await prepararFoto()
+    await usuario.click(screen.getByRole('button', { name: 'Publicar ahora' }))
+    const dialogo = await screen.findByRole('alertdialog')
+    expect(dialogo).toHaveTextContent('Instagram (@casa.alamo) y TikTok (@casa.alamo)')
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Publicar ahora' }))
+    await waitFor(() => expect(nuevas().map((p) => p.estado)).toEqual(['publicando', 'publicando']))
+  })
+
+  it('personalizar arranca con lo escrito y cada pieza sale con su texto', async () => {
+    const usuario = await prepararFoto()
+    await usuario.click(screen.getByRole('radio', { name: 'Personalizar cada una' }))
+    const deTikTok = screen.getByLabelText('Texto para TikTok')
+    expect(deTikTok).toHaveValue('Nuevo look')
+    await usuario.type(deTikTok, ' en TikTok')
+    // Ida y vuelta: lo de TikTok no se pierde.
+    await usuario.click(screen.getByRole('radio', { name: 'Mismo texto en las dos' }))
+    expect(screen.queryByLabelText('Texto para TikTok')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Texto')).toHaveValue('Nuevo look')
+    await usuario.click(screen.getByRole('radio', { name: 'Personalizar cada una' }))
+    await usuario.click(screen.getByRole('button', { name: 'Programar' }))
+    await waitFor(() => expect(nuevas()).toHaveLength(2))
+    expect(Object.fromEntries(nuevas().map((p) => [p.red, p.texto]))).toEqual({
+      instagram: 'Nuevo look',
+      tiktok: 'Nuevo look en TikTok',
+    })
+  })
+
+  it('quitar Instagram conserva lo cargado, traduce el tipo y deja el texto de TikTok', async () => {
+    const usuario = await prepararFoto()
+    await usuario.click(screen.getByRole('radio', { name: 'Personalizar cada una' }))
+    await usuario.type(screen.getByLabelText('Texto para TikTok'), '!')
+    await usuario.click(casilla(/Instagram @/))
+    expect(screen.getByRole('radio', { name: 'Fotos' })).toBeChecked()
+    expect(screen.getByLabelText('Descripción')).toHaveValue('Nuevo look!')
+    expect(screen.getByText('Subido')).toBeInTheDocument()
+    expect(casilla(/consentimiento expreso/)).toBeChecked()
+    expect(screen.queryByRole('radio', { name: 'Mismo texto en las dos' })).not.toBeInTheDocument()
+    await usuario.click(casilla(/Instagram @/))
+    expect(screen.getByRole('radio', { name: 'Foto' })).toBeChecked()
+  })
+
+  it('un carrusel con video avisa al sumar TikTok y no se envía', async () => {
+    await montar('/?nueva=true')
+    await panel()
+    const usuario = await elegirRed(/Instagram/)
+    await usuario.click(screen.getByRole('radio', { name: 'Carrusel' }))
+    await usuario.upload(screen.getByLabelText('Elegir archivos'), [
+      archivo('a.jpg'),
+      archivo('b.mp4', 'video/mp4'),
+    ])
+    await waitFor(() => expect(screen.getAllByText('Subido')).toHaveLength(2))
+    await usuario.click(casilla(/TikTok @/))
+    expect(screen.getByText(/TikTok no mezcla fotos y videos/)).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Publicar ahora' }))
+    expect(await problemas()).toHaveTextContent('TikTok: Las fotos de TikTok llevan')
+    expect(nuevas()).toHaveLength(0)
+  })
+
+  it('si falla una red, la otra queda lista y se reintenta solo la que falta con su id', async () => {
+    const usuario = await prepararFoto()
+    const cuerpos = fallaTikTok(() =>
+      HttpResponse.json({ detalle: 'Pedido inválido', problemas: ['Algo mal'] }, { status: 422 }),
+    )
+    await usuario.click(screen.getByRole('button', { name: 'Programar' }))
+    expect(await problemas()).toHaveTextContent('TikTok: Algo mal')
+    expect(screen.getByText(/ya está lista y no se vuelve a enviar/)).toHaveTextContent(
+      /^Instagram ya está lista.*Falta TikTok/,
+    )
+    expect(casilla(/Instagram @.*Lista/)).toBeDisabled()
+    expect(casilla(/TikTok @/)).toBeDisabled()
+    expect(nuevas().map((p) => p.red)).toEqual(['instagram'])
+
+    await usuario.click(screen.getByRole('button', { name: 'Programar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(nuevas().map((p) => p.red)).toEqual(['instagram', 'tiktok'])
+    const deTikTok = cuerpos.filter((c) => c.redId === 'red-tt')
+    expect(cuerpos).toHaveLength(3)
+    expect(deTikTok[0]!.id).toBe(deTikTok[1]!.id)
+  })
+
+  it('un corte de red en una dice de cuál es', async () => {
+    const usuario = await prepararFoto()
+    fallaTikTok(() => HttpResponse.error())
+    await usuario.click(screen.getByRole('button', { name: 'Programar' }))
+    expect(await screen.findByText(/^TikTok: .*no se va a duplicar/)).toBeInTheDocument()
   })
 })

@@ -212,7 +212,8 @@ export function PanelProgramada({ id, inicial }: { id: string; inicial: Programa
           <Compositor
             pieza={pieza}
             diaInicial={diaElegido}
-            onGuardada={(nueva, accion) => {
+            onGuardada={([nueva], accion) => {
+              if (!nueva) return
               guardarEnCache(nueva)
               toast(mensajeDeExito(nueva, accion))
               setEditando(false)

@@ -3,13 +3,22 @@ import type { CambiosProgramada, NuevaProgramada } from '@/api/publicacion'
 import {
   admitePortada,
   PRIVACIDAD_PUBLICA,
+  tipoEn,
   TIPOS_POR_RED,
   validarFecha,
   validarPieza,
 } from '@/domain/publicacion'
 import type { CuentaInstagram } from '@/domain/opcionesInstagram'
-import type { Medio, OpcionesTikTok, Programada, Red, TipoPieza } from '@/domain/types'
+import type {
+  Medio,
+  OpcionesTikTok,
+  Programada,
+  Red,
+  RedConectada,
+  TipoPieza,
+} from '@/domain/types'
 import { aUtcDesdeBA, claveDia } from '@/lib/fecha'
+import { NOMBRE_RED } from '@/lib/redes'
 import {
   FALTA_ELEGIR_GRADUACION,
   INSTAGRAM_INICIAL,
@@ -21,9 +30,16 @@ import { opcionesTikTokIniciales } from './opcionesTiktok'
 
 /** Lo que el formulario del compositor guarda. Fecha y hora van en hora de Buenos Aires. */
 export interface ValoresPieza {
+  /** La red de la pieza. Con las dos redes, la de Instagram. */
   redId: string
+  /** La cuenta de TikTok que se suma a la de Instagram para publicar en las dos, o vacío. */
+  redTikTokId: string
+  /** Con las dos redes, con los nombres de Instagram (`tipoEn` lo traduce al armar la de TikTok). */
   tipo: TipoPieza | ''
   texto: string
+  /** Con las dos redes: cada una lleva su texto (`texto` es el de Instagram). */
+  textoPropio: boolean
+  textoTikTok: string
   /** YYYY-MM-DD, o vacío. */
   fecha: string
   /** HH:mm, o vacío. */
@@ -58,8 +74,11 @@ function esDiaReal(v: string): boolean {
  */
 export const esquemaValores = z.object({
   redId: z.string(),
+  redTikTokId: z.string(),
   tipo: z.union([z.literal(''), z.enum(TIPOS)]),
   texto: z.string(),
+  textoPropio: z.boolean(),
+  textoTikTok: z.string(),
   fecha: z.string().refine((v) => v === '' || esDiaReal(v), 'La fecha no es válida'),
   hora: z
     .string()
@@ -189,13 +208,63 @@ export function armarCuerpo(
   }
 }
 
+export interface Envio {
+  red: RedConectada
+  cuerpo: Omit<NuevaProgramada, 'id'>
+}
+
+/** Con varias redes, lo que le pasa a una sola lleva su nombre; lo que les pasa a todas va una vez. */
+export function unirPorRed(porRed: readonly { red: Red; mensajes: readonly string[] }[]): string[] {
+  const enTodas = (m: string) => porRed.every((x) => x.mensajes.includes(m))
+  return [
+    ...new Set(
+      porRed.flatMap(({ red, mensajes }) =>
+        mensajes.map((m) => (enTodas(m) ? m : `${NOMBRE_RED[red]}: ${m}`)),
+      ),
+    ),
+  ]
+}
+
+/**
+ * Una pieza por red elegida, con los mismos archivos, portada y fecha. Se validan todas antes: si una
+ * tiene un problema no se arma ninguna.
+ */
+export function armarCuerpos(
+  v: ValoresPieza,
+  redes: readonly RedConectada[],
+  accion: AccionDeEnvio,
+  ahora: number,
+): { envios: Envio[]; problemas: string[] } {
+  if (!redes.length)
+    return { envios: [], problemas: armarCuerpo(v, undefined, accion, ahora).problemas }
+  const armadas = redes.map((red) => {
+    const deTikTok = red.red === 'tiktok'
+    const valores: ValoresPieza = {
+      ...v,
+      redId: red.id,
+      tipo: tipoEn(red.red, v.tipo, v.medios.length),
+      texto: deTikTok && v.textoPropio ? v.textoTikTok : v.texto,
+    }
+    return { red, ...armarCuerpo(valores, red.red, accion, ahora, red) }
+  })
+  const problemas = unirPorRed(armadas.map((a) => ({ red: a.red.red, mensajes: a.problemas })))
+  if (problemas.length) return { envios: [], problemas }
+  return {
+    envios: armadas.flatMap(({ red, cuerpo }) => (cuerpo ? [{ red, cuerpo }] : [])),
+    problemas,
+  }
+}
+
 /** Los valores del formulario para una pieza ya guardada (al editarla o crearla de nuevo). */
 export function valoresDePieza(p: Programada): ValoresPieza {
   const { fecha, hora } = p.fecha ? utcAFechaHora(p.fecha) : { fecha: '', hora: '' }
   return {
     redId: p.redId,
+    redTikTokId: '',
     tipo: p.formato,
     texto: p.texto ?? '',
+    textoPropio: false,
+    textoTikTok: '',
     fecha,
     hora,
     medios: p.medios.map((m) => ({ url: m.url, tipo: m.tipo })),

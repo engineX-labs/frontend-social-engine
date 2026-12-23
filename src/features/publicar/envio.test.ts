@@ -1,8 +1,9 @@
 import { PRIVACIDAD_PUBLICA } from '@/domain/publicacion'
-import type { Medio, Programada } from '@/domain/types'
+import type { Medio, Programada, RedConectada } from '@/domain/types'
 import {
   armarCambios,
   armarCuerpo,
+  armarCuerpos,
   esquemaValores,
   fechaHoraAUtc,
   utcAFechaHora,
@@ -16,8 +17,11 @@ const foto: Medio = { url: 'https://mock.zernio.test/medios/a.jpg', tipo: 'image
 const video: Medio = { url: 'https://mock.zernio.test/medios/a.mp4', tipo: 'video' }
 const base = (extra: Partial<ValoresPieza> = {}): ValoresPieza => ({
   redId: 'red-ig',
+  redTikTokId: '',
   tipo: 'foto',
   texto: ' Hola ',
+  textoPropio: false,
+  textoTikTok: '',
   fecha: '2026-11-20',
   hora: '20:00',
   medios: [foto],
@@ -195,6 +199,58 @@ describe('armarCuerpo · TikTok', () => {
     expect(
       armarCuerpo(tt({ opciones: {}, medios: [] }), 'tiktok', 'borrador', AHORA).problemas,
     ).toEqual([])
+  })
+})
+
+describe('armarCuerpos', () => {
+  const ig: RedConectada = { id: 'red-ig', red: 'instagram', username: 'a', salud: null }
+  const tt: RedConectada = { id: 'red-tt', red: 'tiktok', username: 'a', salud: null }
+  const ambas = (extra: Partial<ValoresPieza> = {}) =>
+    base({ redTikTokId: 'red-tt', opciones: opcionesTikTok, ...extra })
+  const armar = (v: ValoresPieza, redes = [ig, tt]) => armarCuerpos(v, redes, 'programar', AHORA)
+
+  it.each([
+    ['reel', [video], 'video'],
+    ['foto', [foto], 'fotos'],
+    ['carrusel', [foto, foto], 'fotos'],
+  ] as const)('%s arma la pieza de cada red con lo mismo', (tipo, medios, enTikTok) => {
+    const { envios, problemas } = armar(ambas({ tipo, medios: [...medios] }))
+    expect(problemas).toEqual([])
+    expect(envios.map((e) => [e.cuerpo.redId, e.cuerpo.tipo])).toEqual([
+      ['red-ig', tipo],
+      ['red-tt', enTikTok],
+    ])
+    const [a, b] = envios.map((e) => e.cuerpo)
+    expect(b).toMatchObject({
+      medios: a!.medios,
+      texto: 'Hola',
+      programadaPara: a!.programadaPara,
+      opciones: opcionesTikTok,
+    })
+    expect(a).not.toHaveProperty('opciones')
+  })
+
+  it('con texto propio cada red lleva el suyo, con su límite', () => {
+    const v = ambas({ textoPropio: true, textoTikTok: 'x'.repeat(2300) })
+    expect(armar(v).envios.map((e) => e.cuerpo.texto)).toEqual(['Hola', 'x'.repeat(2300)])
+    const enReel = armar({ ...v, tipo: 'reel', medios: [video] })
+    expect(enReel.envios).toEqual([])
+    expect(enReel.problemas).toEqual(['TikTok: El texto supera los 2200 caracteres'])
+  })
+
+  it('si una red tiene un problema no se arma ninguna y dice de cuál es', () => {
+    const r = armar(ambas({ tipo: 'carrusel', medios: [foto, video] }))
+    expect(r.envios).toEqual([])
+    expect(r.problemas).toEqual([
+      'TikTok: Las fotos de TikTok llevan de 1 a 35 imágenes, sin video',
+    ])
+  })
+
+  it('un problema de las dos va una vez y sin red; sin redes lo pide', () => {
+    expect(armar(ambas({ fecha: '', hora: '' })).problemas).toEqual([
+      'Elegí la fecha y la hora para programar',
+    ])
+    expect(armar(ambas(), []).problemas).toEqual(['Elegí en qué red publicar'])
   })
 })
 
