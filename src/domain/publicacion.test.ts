@@ -3,6 +3,7 @@ import {
   MIN_ANTICIPACION_MS,
   PRIVACIDAD_PUBLICA,
   situacionDe,
+  tipoEn,
   validarFecha,
   validarPieza,
 } from './publicacion'
@@ -170,5 +171,23 @@ describe('situacionDe', () => {
       'fallida',
     )
     expect(situacionDe({ estado: 'programada', error: null })).toBe('programada')
+  })
+})
+
+describe('tipoEn', () => {
+  it('traduce el tipo de Instagram a TikTok; una historia no tiene equivalente', () => {
+    expect(tipoEn('tiktok', 'reel', 1)).toBe('video')
+    expect(tipoEn('tiktok', 'foto', 1)).toBe('fotos')
+    expect(tipoEn('tiktok', 'carrusel', 3)).toBe('fotos')
+    expect(tipoEn('tiktok', 'historia', 1)).toBe('')
+  })
+  it('traduce el de TikTok a Instagram: las fotos, según cuántas hay', () => {
+    expect(tipoEn('instagram', 'video', 1)).toBe('reel')
+    expect(tipoEn('instagram', 'fotos', 1)).toBe('foto')
+    expect(tipoEn('instagram', 'fotos', 4)).toBe('carrusel')
+  })
+  it('deja como está el que ya es de esa red', () => {
+    expect(tipoEn('instagram', 'historia', 1)).toBe('historia')
+    expect(tipoEn('tiktok', '', 0)).toBe('')
   })
 })

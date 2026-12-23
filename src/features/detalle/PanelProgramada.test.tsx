@@ -237,7 +237,7 @@ describe('transiciones', () => {
     expect(await screen.findByRole('dialog', { name: 'Nueva publicación' })).toBeInTheDocument()
     expect(await screen.findByLabelText('Texto')).toHaveValue('Domingo de saco beige.')
     expect(screen.getByRole('radio', { name: 'Foto' })).toBeChecked()
-    expect(screen.getByRole('radio', { name: /Instagram/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Instagram/ })).toBeChecked()
     expect(screen.getByLabelText('Fecha')).toHaveValue('')
     expect(screen.getByText(/Partimos de una publicación anterior/)).toBeInTheDocument()
     const antes = todasLasProgramadas().length
@@ -263,7 +263,7 @@ describe('editar', () => {
     const texto = await screen.findByLabelText('Texto')
     expect(texto).toHaveValue('Hola desde el test')
     // Un borrador/programada no cambia de red.
-    expect(screen.getByRole('radio', { name: /Instagram/ })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: /Instagram/ })).toBeDisabled()
     await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('No cambiaste nada.')).toBeInTheDocument()
 

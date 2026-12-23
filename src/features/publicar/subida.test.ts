@@ -85,6 +85,20 @@ describe('aceptarDe y ayudaDeMedios', () => {
 })
 
 describe('validarArchivo', () => {
+  it('un carrusel que también va a TikTok lleva solo imágenes', () => {
+    expect(aceptarDe('carrusel', true)).toBe(aceptarDe('foto'))
+    expect(ayudaDeMedios('carrusel', true)).toContain('Sin videos')
+    expect(validarArchivo(sub('image/png'), 'carrusel', true)).toBeNull()
+    expect(validarArchivo(sub('video/mp4', 1, 'v.mp4'), 'carrusel', true)).toBe(
+      '«v.mp4» es un video. Para publicar también en TikTok, el carrusel lleva solo imágenes.',
+    )
+  })
+
+  it('un reel para las dos redes sigue aceptando su video', () => {
+    expect(aceptarDe('reel', true)).toBe(aceptarDe('reel'))
+    expect(validarArchivo(sub('video/mp4'), 'reel', true)).toBeNull()
+  })
+
   it('acepta cada combinación válida de tipo de archivo y de pieza', () => {
     expect(validarArchivo(sub('image/jpeg'), 'foto')).toBeNull()
     expect(validarArchivo(sub('image/png'), 'fotos')).toBeNull()

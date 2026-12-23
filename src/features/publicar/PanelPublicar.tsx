@@ -11,6 +11,7 @@ import { PanelLateral } from '@/components/PanelLateral'
 import { Esqueleto } from '@/components/ui/Esqueleto'
 import type { Programada } from '@/domain/types'
 import { claveDia, claveMes, diaLargo, hora } from '@/lib/fecha'
+import { NOMBRE_RED } from '@/lib/redes'
 import { Compositor } from './Compositor'
 import type { AccionGuardada } from './envio'
 
@@ -23,11 +24,21 @@ export function PanelPublicar() {
   return <AnimatePresence>{nueva && disponible ? <Panel key="publicar" /> : null}</AnimatePresence>
 }
 
-function mensajeDeExito(pieza: Programada, accion: AccionGuardada): string {
+function mensajeDeExito(
+  piezas: readonly Programada[],
+  accion: AccionGuardada,
+  variasRedes: boolean,
+): string {
+  const pieza = piezas[0]!
+  const donde = variasRedes ? ` en ${piezas.map((p) => NOMBRE_RED[p.red]).join(' y ')}` : ''
   if (accion === 'publicar_ahora')
-    return 'Se está publicando. Zernio la está procesando; los videos pesados pueden tardar unos minutos. Te avisamos cuando termine.'
+    return `Se está publicando${donde}. Zernio la está procesando; los videos pesados pueden tardar unos minutos. Te avisamos cuando termine.`
   if (accion === 'programar' && pieza.fecha)
-    return `Programada para el ${diaLargo(pieza.fecha)} a las ${hora(pieza.fecha)}.`
+    return `Programada${donde} para el ${diaLargo(pieza.fecha)} a las ${hora(pieza.fecha)}.`
+  if (piezas.length > 1)
+    return pieza.fecha
+      ? 'Guardamos un borrador para cada red.'
+      : 'Guardamos un borrador para cada red. Los ves en «Sin fecha», arriba del calendario.'
   return pieza.fecha
     ? 'Guardamos el borrador.'
     : 'Guardamos el borrador. Lo ves en «Sin fecha», arriba del calendario.'
@@ -52,8 +63,9 @@ function Panel() {
   // Con cambios sin guardar no se cierra de un golpe: un Escape o un toque afuera no tiran el trabajo.
   const pedirCierre = () => (sucio.current ? setDescartar(true) : cerrar())
 
-  const alGuardar = (pieza: Programada, accion: AccionGuardada) => {
-    toast(mensajeDeExito(pieza, accion))
+  const alGuardar = (piezas: Programada[], accion: AccionGuardada, variasRedes = false) => {
+    const pieza = piezas[0]!
+    toast(mensajeDeExito(piezas, accion, variasRedes))
     void navigate({
       search: (prev) => ({
         ...prev,

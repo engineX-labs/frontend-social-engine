@@ -11,6 +11,21 @@ export const TIPOS_POR_RED: Record<Red, readonly TipoPieza[]> = {
   tiktok: ['video', 'fotos'],
 }
 
+/** Lo que se puede publicar a la vez en Instagram y TikTok, con los nombres de Instagram. */
+export const TIPOS_EN_AMBAS: readonly TipoPieza[] = ['foto', 'carrusel', 'reel']
+
+/**
+ * El tipo equivalente en `red`, o vacío si no tiene (una historia en TikTok). Las fotos de TikTok son
+ * una foto o un carrusel de Instagram según cuántos archivos hay.
+ */
+export function tipoEn(red: Red, tipo: TipoPieza | '', archivos: number): TipoPieza | '' {
+  if (tipo === '' || TIPOS_POR_RED[red].includes(tipo)) return tipo
+  if (tipo === 'video') return 'reel'
+  if (tipo === 'fotos') return archivos === 1 ? 'foto' : 'carrusel'
+  if (tipo === 'reel') return 'video'
+  return tipo === 'historia' ? '' : 'fotos'
+}
+
 export const ETIQUETA_TIPO: Record<TipoPieza, string> = {
   foto: 'Foto',
   carrusel: 'Carrusel',

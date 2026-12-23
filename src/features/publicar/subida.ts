@@ -38,9 +38,12 @@ export function limiteDeMedios(tipo: TipoPieza): number {
   return LIMITE[tipo]
 }
 
-/** El atributo `accept` del input según lo que admite cada tipo. */
-export function aceptarDe(tipo: TipoPieza): string {
-  const soloImagen = tipo === 'foto' || tipo === 'fotos'
+/**
+ * El atributo `accept` del input según lo que admite cada tipo. `soloImagenes`: el carrusel también va a
+ * TikTok, que no mezcla fotos y videos.
+ */
+export function aceptarDe(tipo: TipoPieza, soloImagenes = false): string {
+  const soloImagen = (tipo === 'carrusel' && soloImagenes) || tipo === 'foto' || tipo === 'fotos'
   const soloVideo = tipo === 'reel' || tipo === 'video'
   return TIPOS_ADMITIDOS.filter((t) =>
     soloImagen ? t.startsWith('image/') : soloVideo ? t.startsWith('video/') : true,
@@ -57,8 +60,10 @@ const SOLO_VIDEO: Partial<Record<TipoPieza, string>> = {
 }
 
 /** Una pista corta de qué archivos van en cada tipo, para mostrar en la zona de subida. */
-export function ayudaDeMedios(tipo: TipoPieza): string {
+export function ayudaDeMedios(tipo: TipoPieza, soloImagenes = false): string {
   const n = limiteDeMedios(tipo)
+  if (tipo === 'carrusel' && soloImagenes)
+    return `De 2 a ${n} imágenes JPG, PNG o WebP. Sin videos: TikTok no los mezcla con fotos.`
   if (tipo === 'foto') return 'Una imagen JPG, PNG o WebP.'
   if (tipo === 'fotos') return `De 1 a ${n} imágenes JPG, PNG o WebP.`
   if (tipo === 'reel' || tipo === 'video') return 'Un video MP4 o MOV.'
@@ -70,6 +75,7 @@ export function ayudaDeMedios(tipo: TipoPieza): string {
 export function validarArchivo(
   archivo: { name: string; type: string; size: number },
   tipo: TipoPieza,
+  soloImagenes = false,
 ): string | null {
   const { name, type, size } = archivo
   if (!(TIPOS_ADMITIDOS as readonly string[]).includes(type))
@@ -77,7 +83,11 @@ export function validarArchivo(
   if (size <= 0) return `«${name}» está vacío.`
   if (size > MAX_ARCHIVO) return `«${name}» pesa más de 5 GB.`
   const medio = tipoDeMedio(type)
-  const soloImagen = SOLO_IMAGEN[tipo]
+  const soloImagen =
+    SOLO_IMAGEN[tipo] ??
+    (tipo === 'carrusel' && soloImagenes
+      ? 'Para publicar también en TikTok, el carrusel lleva solo imágenes'
+      : undefined)
   if (soloImagen && medio === 'video') return `«${name}» es un video. ${soloImagen}.`
   const soloVideo = SOLO_VIDEO[tipo]
   if (soloVideo && medio === 'imagen') return `«${name}» es una imagen. ${soloVideo}.`
