@@ -69,8 +69,8 @@ interface Props {
   pieza?: Programada
   /** Crea una pieza nueva con los datos de esta (red, tipo, texto y archivos), sin fecha. */
   copiaDe?: Programada
-  /** Se llama con lo que se guardó en este envío: una pieza por red. */
-  onGuardada: (piezas: Programada[], accion: AccionGuardada) => void
+  /** Se llama con lo que se guardó en este envío: una pieza por red. `variasRedes`: se marcaron las dos. */
+  onGuardada: (piezas: Programada[], accion: AccionGuardada, variasRedes?: boolean) => void
   /** `true` cuando el formulario tiene cambios sin guardar (para pedir confirmación al cerrar). */
   onSucio?: (sucio: boolean) => void
 }
@@ -323,7 +323,9 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
       tt && !enTikTok ? '' : tipoEn(ig ? 'instagram' : 'tiktok', v.tipo, v.medios.length)
     setValue('tipo', nuevoTipo, con)
     if (!admitePortada(nuevoTipo)) setValue('portada', '', con)
-    if (enTikTok !== tipoTikTok) setValue('opciones', opcionesIniciales(enTikTok), con)
+    // Desmarcar TikTok y volver a marcarlo no borra sus opciones.
+    const antes = marcadas.length ? tipoTikTok : v.tipo
+    if (enTikTok !== antes) setValue('opciones', opcionesIniciales(enTikTok), con)
     if (!ig || !nuevoTipo) cambiarInstagram(INSTAGRAM_INICIAL)
     else {
       if (v.instagram.reelDePrueba && !admiteReelDePrueba(ig.seguidores)) setPruebaPerdida(true)
@@ -342,9 +344,11 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
   }
 
   const personalizarTexto = (propio: boolean) => {
-    // Arranca con lo ya escrito; si ya se había personalizado, se recupera.
-    if (propio && !getValues('textoTikTok'))
-      setValue('textoTikTok', getValues('texto'), { shouldDirty: true })
+    // Arranca con lo ya escrito. Al volver al mismo texto, el de TikTok se guarda solo si era distinto:
+    // si no, una copia vieja taparía lo que se escriba después.
+    const { texto: comun, textoTikTok: deTikTok } = getValues()
+    if (propio && !deTikTok) setValue('textoTikTok', comun, { shouldDirty: true })
+    if (!propio && deTikTok === comun) setValue('textoTikTok', '', { shouldDirty: true })
     setValue('textoPropio', propio, { shouldDirty: true })
   }
 
@@ -397,7 +401,7 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
             ],
           })
       })
-      if (!fallas.length) return onGuardada(creadas, accion)
+      if (!fallas.length) return onGuardada(creadas, accion, ambas)
       setListas((xs) => [...xs, ...creadas.map((p) => p.redId)])
       // Con las dos marcadas, cada mensaje dice de qué red es (salvo que sea el mismo en las dos).
       const unir = (cual: 'problemas' | 'error') =>
@@ -537,12 +541,13 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
               onOcupado={setSubiendoMedios}
               disabled={pendiente}
             />
-            {tipoTikTok === 'fotos' && medios.some((m) => m.tipo === 'video') && (
-              <p role="status" className="m-0 text-[13px] text-danger">
-                TikTok no mezcla fotos y videos. Quitá los videos
-                {ambas ? ' o desmarcá TikTok' : ''} para poder publicar.
-              </p>
-            )}
+            {(tipo === 'fotos' || (ambas && tipo === 'carrusel')) &&
+              medios.some((m) => m.tipo === 'video') && (
+                <p role="status" className="m-0 text-[13px] text-danger">
+                  TikTok no mezcla fotos y videos. Quitá los videos
+                  {ambas ? ' o desmarcá TikTok' : ''} para poder publicar.
+                </p>
+              )}
           </div>
 
           {admitePortada(tipo) ? (
@@ -595,21 +600,24 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
             </p>
           ) : (
             <>
-              <CajaDeTexto
-                id={`${id}-texto`}
-                etiqueta={
-                  ambas && textoPropio
-                    ? 'Texto para Instagram'
-                    : tipo === 'fotos'
-                      ? 'Descripción'
-                      : 'Texto'
-                }
-                largo={texto.length}
-                limite={limiteDeTexto(tipo)}
-                disabled={pendiente}
-                registro={register('texto')}
-              />
-              {ambas && (
+              {/* Si una red ya salió, queda solo el texto de la que falta. */}
+              {!(textoPropio && !redInstagram) && (
+                <CajaDeTexto
+                  id={`${id}-texto`}
+                  etiqueta={
+                    ambas && (textoPropio || listas.length > 0)
+                      ? `Texto para ${redInstagram ? 'Instagram' : 'TikTok'}`
+                      : tipo === 'fotos'
+                        ? 'Descripción'
+                        : 'Texto'
+                  }
+                  largo={texto.length}
+                  limite={limiteDeTexto(tipo)}
+                  disabled={pendiente}
+                  registro={register('texto')}
+                />
+              )}
+              {ambas && listas.length === 0 && (
                 <div
                   role="radiogroup"
                   aria-label="Texto de cada red"
@@ -631,7 +639,7 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
                   ))}
                 </div>
               )}
-              {ambas && textoPropio && tipoTikTok && (
+              {ambas && textoPropio && redTikTok && tipoTikTok && (
                 <CajaDeTexto
                   id={`${id}-texto-tiktok`}
                   etiqueta="Texto para TikTok"
@@ -735,6 +743,7 @@ export function Compositor({ diaInicial, pieza, copiaDe, onGuardada, onSucio }: 
               .join(' y ')}{' '}
             ya está lista y no se vuelve a enviar. Falta{' '}
             {porEnviar.map((r) => NOMBRE_RED[r.red]).join(' y ')}: al reintentar se manda solo esa.
+            Si preferís dejarlo así, cerrá el panel: lo que ya está listo no se pierde.
           </p>
         )}
         {problemas.length > 0 && (

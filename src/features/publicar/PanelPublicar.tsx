@@ -24,9 +24,13 @@ export function PanelPublicar() {
   return <AnimatePresence>{nueva && disponible ? <Panel key="publicar" /> : null}</AnimatePresence>
 }
 
-function mensajeDeExito(piezas: readonly Programada[], accion: AccionGuardada): string {
+function mensajeDeExito(
+  piezas: readonly Programada[],
+  accion: AccionGuardada,
+  variasRedes: boolean,
+): string {
   const pieza = piezas[0]!
-  const donde = piezas.length > 1 ? ` en ${piezas.map((p) => NOMBRE_RED[p.red]).join(' y ')}` : ''
+  const donde = variasRedes ? ` en ${piezas.map((p) => NOMBRE_RED[p.red]).join(' y ')}` : ''
   if (accion === 'publicar_ahora')
     return `Se está publicando${donde}. Zernio la está procesando; los videos pesados pueden tardar unos minutos. Te avisamos cuando termine.`
   if (accion === 'programar' && pieza.fecha)
@@ -59,9 +63,9 @@ function Panel() {
   // Con cambios sin guardar no se cierra de un golpe: un Escape o un toque afuera no tiran el trabajo.
   const pedirCierre = () => (sucio.current ? setDescartar(true) : cerrar())
 
-  const alGuardar = (piezas: Programada[], accion: AccionGuardada) => {
+  const alGuardar = (piezas: Programada[], accion: AccionGuardada, variasRedes = false) => {
     const pieza = piezas[0]!
-    toast(mensajeDeExito(piezas, accion))
+    toast(mensajeDeExito(piezas, accion, variasRedes))
     void navigate({
       search: (prev) => ({
         ...prev,

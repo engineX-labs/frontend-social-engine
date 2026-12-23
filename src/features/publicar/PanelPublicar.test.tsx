@@ -549,6 +549,24 @@ describe('en Instagram y TikTok a la vez', () => {
     })
   })
 
+  it('sin personalizar de verdad, TikTok sigue los cambios del texto común', async () => {
+    const usuario = await prepararFoto()
+    await usuario.click(screen.getByRole('radio', { name: 'Personalizar cada una' }))
+    await usuario.click(screen.getByRole('radio', { name: 'Mismo texto en las dos' }))
+    await usuario.type(screen.getByLabelText('Texto'), ' 2')
+    await usuario.click(screen.getByRole('radio', { name: 'Personalizar cada una' }))
+    expect(screen.getByLabelText('Texto para TikTok')).toHaveValue('Nuevo look 2')
+  })
+
+  it('desmarcar y volver a marcar TikTok sola no borra sus opciones', async () => {
+    const usuario = await prepararFoto()
+    await usuario.click(casilla(/Instagram @/))
+    await usuario.click(casilla(/TikTok @/))
+    await usuario.click(casilla(/TikTok @/))
+    expect(await screen.findByRole('radio', { name: /Público/ })).toBeChecked()
+    expect(casilla(/consentimiento expreso/)).toBeChecked()
+  })
+
   it('quitar Instagram conserva lo cargado, traduce el tipo y deja el texto de TikTok', async () => {
     const usuario = await prepararFoto()
     await usuario.click(screen.getByRole('radio', { name: 'Personalizar cada una' }))
@@ -593,10 +611,16 @@ describe('en Instagram y TikTok a la vez', () => {
     expect(casilla(/Instagram @.*Lista/)).toBeDisabled()
     expect(casilla(/TikTok @/)).toBeDisabled()
     expect(nuevas().map((p) => p.red)).toEqual(['instagram'])
+    // Lo de Instagram ya salió: solo se puede corregir el texto de TikTok.
+    expect(screen.queryByRole('radio', { name: 'Personalizar cada una' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Texto')).not.toBeInTheDocument()
+    await usuario.type(screen.getByLabelText('Texto para TikTok'), '!')
 
     await usuario.click(screen.getByRole('button', { name: 'Programar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(nuevas().map((p) => p.red)).toEqual(['instagram', 'tiktok'])
+    expect(nuevas().map((p) => p.texto)).toEqual(['Nuevo look', 'Nuevo look!'])
+    expect(screen.getByText(/^Programada en TikTok para el/)).toBeInTheDocument()
     const deTikTok = cuerpos.filter((c) => c.redId === 'red-tt')
     expect(cuerpos).toHaveLength(3)
     expect(deTikTok[0]!.id).toBe(deTikTok[1]!.id)
