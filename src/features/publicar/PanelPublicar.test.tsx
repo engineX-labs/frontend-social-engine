@@ -3,6 +3,7 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { crearProgramada } from '@/api/publicacion'
 import { ErrorMock, mockPublicacion, todasLasProgramadas } from '@/mocks/programadas'
 import { server } from '@/mocks/server'
 import { claveDia } from '@/lib/fecha'
@@ -349,5 +350,106 @@ describe('con la bandera prendida', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(
       'El video de TikTok queda público',
     )
+  })
+
+  describe('Más opciones de Instagram', () => {
+    const conSeguidores = (seguidores: number | null) =>
+      server.use(
+        http.get('*/api/redes', () =>
+          HttpResponse.json([
+            { id: 'red-ig', red: 'instagram', username: 'casa.alamo', salud: null, seguidores },
+          ]),
+        ),
+      )
+
+    it('solo aparece en foto, carrusel y reel de Instagram, y arranca cerrado', async () => {
+      await montar('/?nueva=true')
+      await panel()
+      const usuario = await elegirRed(/Instagram/)
+      for (const tipo of ['Foto', 'Carrusel', 'Reel']) {
+        await usuario.click(screen.getByRole('radio', { name: tipo }))
+        expect(screen.getByText('Más opciones').closest('details')).not.toHaveAttribute('open')
+      }
+      await usuario.click(screen.getByRole('radio', { name: 'Historia' }))
+      expect(screen.queryByText('Más opciones')).not.toBeInTheDocument()
+      await usuario.click(screen.getByRole('radio', { name: /TikTok/ }))
+      await usuario.click(screen.getByRole('radio', { name: 'Video' }))
+      expect(screen.queryByText('Más opciones')).not.toBeInTheDocument()
+    })
+
+    it('programa con las opciones elegidas; sin tocarlas no manda ninguna', async () => {
+      await montar('/?nueva=true')
+      await panel()
+      const usuario = await prepararFotoDeInstagram()
+      await usuario.click(screen.getByText('Más opciones'))
+      await usuario.type(screen.getByLabelText('Invitar colaboradores'), '@ana')
+      await usuario.click(screen.getByRole('button', { name: 'Agregar etiqueta' }))
+      await usuario.type(screen.getByLabelText('Usuario de la etiqueta 1'), '@beto')
+      await usuario.click(screen.getByRole('button', { name: 'Programar' }))
+      await waitFor(() => expect(nuevas()).toHaveLength(1))
+      const [pieza] = nuevas()
+      expect(pieza?.opciones).toEqual({
+        colaboradores: ['ana'],
+        etiquetas: [{ usuario: 'beto', medioUrl: pieza?.medios[0]?.url, x: 0.5, y: 0.5 }],
+      })
+    })
+
+    it('un problema de estas opciones abre el apartado', async () => {
+      await montar('/?nueva=true')
+      await panel()
+      const usuario = await prepararFotoDeInstagram()
+      const titulo = screen.getByText('Más opciones')
+      await usuario.click(titulo)
+      await usuario.type(screen.getByLabelText('Invitar colaboradores'), 'casa.alamo')
+      await usuario.click(titulo)
+      const apartado = titulo.closest('details')
+      expect(apartado).not.toHaveAttribute('open')
+      await usuario.click(screen.getByRole('button', { name: 'Programar' }))
+      expect(await screen.findByText(/invitar a tu propia cuenta/)).toBeInTheDocument()
+      expect(apartado).toHaveAttribute('open')
+      expect(nuevas()).toHaveLength(0)
+    })
+
+    it('pasar de Foto a Carrusel conserva las etiquetas; quitar el archivo se las lleva', async () => {
+      await montar('/?nueva=true')
+      await panel()
+      const usuario = await prepararFotoDeInstagram()
+      await usuario.click(screen.getByText('Más opciones'))
+      await usuario.click(screen.getByRole('button', { name: 'Agregar etiqueta' }))
+      await usuario.type(screen.getByLabelText('Usuario de la etiqueta 1'), 'beto')
+      await usuario.click(screen.getByRole('radio', { name: 'Carrusel' }))
+      expect(screen.getByLabelText('Usuario de la etiqueta 1')).toHaveValue('beto')
+      await usuario.click(screen.getByRole('button', { name: 'Quitar «look.jpg»' }))
+      expect(screen.queryByLabelText('Usuario de la etiqueta 1')).not.toBeInTheDocument()
+      expect(screen.getByText('Más opciones')).toHaveTextContent(/^Más opciones$/)
+    })
+
+    it('pasar a Historia borra las opciones', async () => {
+      await montar('/?nueva=true')
+      await panel()
+      const usuario = await prepararFotoDeInstagram()
+      await usuario.click(screen.getByText('Más opciones'))
+      await usuario.type(screen.getByLabelText('Primer comentario'), 'Hola')
+      await usuario.click(screen.getByRole('radio', { name: 'Historia' }))
+      await usuario.click(screen.getByRole('radio', { name: 'Foto' }))
+      expect(screen.getByLabelText('Primer comentario')).toHaveValue('')
+    })
+
+    it('si la cuenta ya no llega a 200, al partir de un reel de prueba se apaga y se avisa', async () => {
+      const original = await crearProgramada({
+        redId: 'red-ig',
+        accion: 'borrador',
+        tipo: 'reel',
+        medios: [],
+        opciones: { reelDePrueba: 'manual', primerComentario: 'Hola' },
+      })
+      conSeguidores(199)
+      await montar(`/?nueva=true&copiar=${original.id}`)
+      expect(await screen.findByText(/Sacamos el reel de prueba/)).toBeInTheDocument()
+      expect(screen.getByLabelText('Primer comentario')).toHaveValue('Hola')
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+      await waitFor(() => expect(nuevas()).toHaveLength(2))
+      expect(nuevas()[1]?.opciones).toEqual({ primerComentario: 'Hola' })
+    })
   })
 })

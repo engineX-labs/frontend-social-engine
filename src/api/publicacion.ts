@@ -8,6 +8,7 @@ import {
 import { publicacionHabilitada } from '@/app/publicacion'
 import type {
   Medio,
+  OpcionesInstagram,
   OpcionesTikTok,
   OpcionesTikTokRed,
   Programada,
@@ -30,7 +31,8 @@ export interface NuevaProgramada {
   portadaUrl?: string | null
   /** ISO 8601 en UTC (o con zona). */
   programadaPara?: string | null
-  opciones?: OpcionesTikTok | null
+  /** Las de la red de la pieza. */
+  opciones?: OpcionesTikTok | OpcionesInstagram | null
 }
 
 /** Cuerpo de `PATCH /api/programadas/{id}`: solo los campos que cambian. */
@@ -43,7 +45,8 @@ export interface CambiosProgramada {
   /** `null` quita la portada elegida. */
   portadaUrl?: string | null
   programadaPara?: string | null
-  opciones?: OpcionesTikTok | null
+  /** Las de la red de la pieza. */
+  opciones?: OpcionesTikTok | OpcionesInstagram | null
 }
 
 export interface PedidoSubida {

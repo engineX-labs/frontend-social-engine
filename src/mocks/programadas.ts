@@ -7,6 +7,7 @@ import {
 } from '@/domain/publicacion'
 import type {
   Medio,
+  OpcionesInstagram,
   OpcionesTikTok,
   OpcionesTikTokRed,
   Programada,
@@ -24,8 +25,8 @@ import { portadaDemo } from './portadas'
  */
 
 export const REDES_MOCK: RedConectada[] = [
-  { id: 'red-ig', red: 'instagram', username: 'casa.alamo', salud: 'healthy' },
-  { id: 'red-tt', red: 'tiktok', username: 'casa.alamo', salud: 'healthy' },
+  { id: 'red-ig', red: 'instagram', username: 'casa.alamo', salud: 'healthy', seguidores: 1240 },
+  { id: 'red-tt', red: 'tiktok', username: 'casa.alamo', salud: 'healthy', seguidores: 860 },
 ]
 
 export const OPCIONES_TIKTOK_MOCK: OpcionesTikTokRed = {
@@ -189,7 +190,9 @@ export function todasLasProgramadas(): Programada[] {
 export function avanzarPieza(
   id: string,
   estado: Programada['estado'],
-  extra: Partial<Pick<Programada, 'error' | 'urlPublicada' | 'itemId'>> = {},
+  extra: Partial<
+    Pick<Programada, 'error' | 'urlPublicada' | 'itemId' | 'colaboradoresRechazados'>
+  > = {},
 ): void {
   const i = piezas.findIndex((p) => p.id === id)
   if (i < 0) throw new Error(`No hay una pieza ${id}`)
@@ -229,7 +232,7 @@ export interface CuerpoCrear {
   medios: Medio[]
   portadaUrl?: string | null
   programadaPara?: string | null
-  opciones?: OpcionesTikTok | null
+  opciones?: OpcionesTikTok | OpcionesInstagram | null
 }
 
 export interface CuerpoEditar {
@@ -239,11 +242,17 @@ export interface CuerpoEditar {
   medios?: Medio[]
   portadaUrl?: string | null
   programadaPara?: string | null
-  opciones?: OpcionesTikTok | null
+  opciones?: OpcionesTikTok | OpcionesInstagram | null
 }
 
 /** Estado interno: las opciones de TikTok se guardan aparte porque `Programada` no las expone. */
-const opcionesPorPieza = new Map<string, OpcionesTikTok | null>()
+const opcionesPorPieza = new Map<string, OpcionesTikTok | OpcionesInstagram | null>()
+
+/** Como el backend: solo se devuelven las de Instagram. */
+const opcionesQueSalen = (
+  red: RedConectada,
+  opciones: OpcionesTikTok | OpcionesInstagram | null,
+) => (red.red === 'instagram' ? (opciones as OpcionesInstagram | null) : null)
 
 function validarEnvio(
   red: RedConectada,
@@ -251,12 +260,19 @@ function validarEnvio(
     tipo: TipoPieza
     texto: string | null
     medios: Medio[]
-    opciones: OpcionesTikTok | null
+    opciones: OpcionesTikTok | OpcionesInstagram | null
   },
   fecha: string | null,
   publicarAhora: boolean,
 ): void {
-  const problemas = validarPieza({ red: red.red, ...campos })
+  const { opciones, ...resto } = campos
+  const problemas = validarPieza({
+    red: red.red,
+    ...resto,
+    ...(red.red === 'tiktok'
+      ? { opciones: opciones as OpcionesTikTok | null }
+      : { opcionesInstagram: opciones as OpcionesInstagram | null, cuenta: red }),
+  })
   if (!publicarAhora) {
     if (!fecha) problemas.push('Falta la fecha para programar')
     else {
@@ -310,6 +326,8 @@ export function crearPieza(c: CuerpoCrear): { pieza: Programada; estado: 200 | 2
     error: null,
     urlPublicada: null,
     itemId: null,
+    opciones: opcionesQueSalen(red, campos.opciones),
+    colaboradoresRechazados: [],
   }
   piezas.push(pieza)
   opcionesPorPieza.set(pieza.id, campos.opciones)
@@ -372,6 +390,7 @@ export function editarPieza(id: string, c: CuerpoEditar): Programada {
       'portadaUrl' in c ? (c.portadaUrl ?? null) : (actual.portadaUrl ?? null),
     ),
     fecha: accion === 'publicar_ahora' ? new Date(mockPublicacion.ahora()).toISOString() : fecha,
+    opciones: opcionesQueSalen(red, campos.opciones),
   }
   piezas[i] = nueva
   opcionesPorPieza.set(id, campos.opciones)

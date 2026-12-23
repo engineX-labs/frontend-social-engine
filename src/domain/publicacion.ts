@@ -1,4 +1,5 @@
-import type { OpcionesTikTok, Programada, Red, TipoPieza } from './types'
+import { validarOpcionesInstagram, type CuentaInstagram } from './opcionesInstagram'
+import type { Medio, OpcionesInstagram, OpcionesTikTok, Programada, Red, TipoPieza } from './types'
 
 /**
  * Reglas de una pieza antes de publicarla o programarla. Copian las del backend
@@ -25,9 +26,7 @@ export const MIN_ANTICIPACION_MS = 5 * 60 * 1000
 export const MAX_ANTICIPACION_MS = 180 * 24 * 60 * 60 * 1000
 export const PRIVACIDAD_PUBLICA = 'PUBLIC_TO_EVERYONE'
 
-export interface MedioPieza {
-  tipo: 'imagen' | 'video'
-}
+export type MedioPieza = Pick<Medio, 'tipo'> & Partial<Medio>
 
 export function limiteDeTexto(tipo: TipoPieza): number {
   return tipo === 'fotos' ? MAX_DESCRIPCION_FOTOS : MAX_TEXTO
@@ -73,14 +72,21 @@ export function validarPieza(entrada: {
   texto: string | null | undefined
   medios: MedioPieza[]
   opciones?: OpcionesTikTok | null
+  opcionesInstagram?: OpcionesInstagram | null
+  /** Para las reglas de Instagram que dependen de la cuenta. */
+  cuenta?: CuentaInstagram
 }): string[] {
-  const { red, tipo, texto, medios, opciones } = entrada
+  const { red, tipo, texto, medios, opciones, opcionesInstagram, cuenta } = entrada
   if (!TIPOS_POR_RED[red].includes(tipo)) return [`El tipo «${tipo}» no existe en ${red}`]
   const problemas = validarMedios(tipo, medios)
   if (tipo === 'historia' && texto) problemas.push('Las historias no llevan texto')
   const limite = limiteDeTexto(tipo)
   if (texto && texto.length > limite) problemas.push(`El texto supera los ${limite} caracteres`)
   if (red === 'tiktok') problemas.push(...validarTikTok(tipo, opciones))
+  else {
+    const conUrl = medios.map((m) => ({ tipo: m.tipo, url: m.url ?? '' }))
+    problemas.push(...validarOpcionesInstagram(tipo, conUrl, opcionesInstagram, cuenta))
+  }
   return problemas
 }
 
