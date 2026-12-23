@@ -132,11 +132,13 @@ export function CalendarioView() {
     setMesPrevio(mes)
   }
   const lunes = diasSemana[0]!
-  const [lunesPrevio, setLunesPrevio] = useState(lunes)
+  // Lo mismo con la semana; al entrar desde el mes no hay dirección.
+  const semanaVisible = enSemana ? lunes : null
+  const [semanaPrevia, setSemanaPrevia] = useState(semanaVisible)
   const [direccionSemana, setDireccionSemana] = useState(0)
-  if (lunesPrevio !== lunes) {
-    setDireccionSemana(lunes > lunesPrevio ? 1 : -1)
-    setLunesPrevio(lunes)
+  if (semanaPrevia !== semanaVisible) {
+    setDireccionSemana(semanaPrevia && semanaVisible ? (semanaVisible > semanaPrevia ? 1 : -1) : 0)
+    setSemanaPrevia(semanaVisible)
   }
 
   const diaExplicito =
@@ -233,7 +235,12 @@ export function CalendarioView() {
           onHoy={() => ir({ mes: undefined, dia: hoy, item: undefined })}
           onNueva={conPublicar ? () => ir({ nueva: true }) : undefined}
           vista={enSemana ? 'semana' : 'mes'}
-          onVista={(v) => (v === 'semana' ? irASemana(diaSemana) : ir({ vista: undefined }))}
+          onVista={(v) =>
+            v === 'semana'
+              ? irASemana(diaSemana)
+              : // Se vuelve al mes del día elegido, que pudo cambiar en una semana que cruza de mes.
+                ir({ vista: undefined, ...(search.dia ? { mes } : {}) })
+          }
           angosta={!escritorio}
           semana={
             enSemana
@@ -273,17 +280,19 @@ export function CalendarioView() {
         )}
         {hayDatos && (
           <>
-            {data.publicadas.length +
-              (data.historias?.length ?? 0) +
-              data.ideas.length +
-              cantidadProgramadas ===
-              0 && (
-              <p className="rounded-xl bg-inset/60 px-4 py-3 text-sm text-muted">
-                {conPublicar
-                  ? 'Este mes todavía no tiene publicaciones, piezas programadas ni ideas.'
-                  : 'Este mes todavía no tiene publicaciones ni ideas.'}
-              </p>
-            )}
+            {/* En las filas cada día ya dice si está vacío, y la semana puede traer días de otro mes. */}
+            {!(enSemana && !escritorio) &&
+              data.publicadas.length +
+                (data.historias?.length ?? 0) +
+                data.ideas.length +
+                cantidadProgramadas ===
+                0 && (
+                <p className="rounded-xl bg-inset/60 px-4 py-3 text-sm text-muted">
+                  {conPublicar
+                    ? 'Este mes todavía no tiene publicaciones, piezas programadas ni ideas.'
+                    : 'Este mes todavía no tiene publicaciones ni ideas.'}
+                </p>
+              )}
             {enSemana && porDiaSemana && !escritorio ? (
               <VistaSemanaFilas
                 key={lunes}

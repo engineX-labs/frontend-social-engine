@@ -893,6 +893,14 @@ describe('Vista Semana en pantalla angosta', () => {
     ).toBeInTheDocument()
   })
 
+  it('después de abrir un día del otro mes, «Mes» vuelve al mes de ese día', async () => {
+    const router = montar('/?mes=2026-11&dia=2026-12-02&vista=semana')
+    await screen.findByRole('list', { name: 'Semana' })
+    await userEvent.click(screen.getByRole('button', { name: 'Mes' }))
+    expect(await screen.findByRole('heading', { name: 'Diciembre 2026' })).toBeInTheDocument()
+    expect(busqueda(router).dia).toBe('2026-12-02')
+  })
+
   it('«Ver semana» de «Próximas» también está', async () => {
     const router = montar('/?mes=2026-11')
     await userEvent.click(await screen.findByRole('button', { name: 'Ver semana' }))

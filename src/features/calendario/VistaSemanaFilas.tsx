@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { motion, useDragControls, type PanInfo } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconoRed } from '@/components/IconoRed'
 import { Portada } from '@/components/Portada'
 import { PortadaPieza } from '@/components/PortadaPieza'
@@ -81,8 +81,9 @@ export function VistaSemanaFilas({
         arrastrando.current = false
         if (!(e.target as Element).closest('[data-desplazable="true"]')) controles.start(e)
       }}
-      onDragStart={() => {
-        arrastrando.current = true
+      onDrag={(_, { offset }) => {
+        // Un toque con el dedo apenas corrido sigue siendo un toque.
+        if (Math.abs(offset.x) > 10) arrastrando.current = true
       }}
       onDragEnd={alSoltar}
       onClickCapture={(e) => {
@@ -115,7 +116,7 @@ export function VistaSemanaFilas({
                   {Number(dia.slice(8))}
                 </span>
               </div>
-              <Fila cantidad={items.length}>
+              <Fila>
                 {items.map((it) => (
                   <PortadaDeItem
                     key={it.id}
@@ -150,7 +151,8 @@ export function VistaSemanaFilas({
 }
 
 /** Las portadas de un día. Solo si no entran se queda con el gesto horizontal (`data-desplazable`). */
-function Fila({ cantidad, children }: { cantidad: number; children: ReactNode }) {
+function Fila({ children }: { children: ReactNode }) {
+  const cantidad = Children.toArray(children).length
   const ref = useRef<HTMLDivElement>(null)
   const [desplazable, setDesplazable] = useState(false)
   useEffect(() => {
@@ -165,7 +167,9 @@ function Fila({ cantidad, children }: { cantidad: number; children: ReactNode })
       ref={ref}
       data-desplazable={desplazable}
       className={cn(
-        '-mr-4 flex min-w-0 flex-1 [scrollbar-width:none] gap-2 overflow-x-auto overscroll-x-contain py-1 pr-4 pl-1',
+        '-mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain py-1 pr-4 pl-1',
+        // Con mouse la barra es la forma de llegar a lo que no entra; con el dedo sobra.
+        '[scrollbar-width:none] pointer-fine:[scrollbar-width:thin]',
         desplazable ? '[touch-action:pan-x_pan-y]' : 'touch-pan-y',
       )}
     >
