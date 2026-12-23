@@ -34,6 +34,8 @@ interface Props {
   /** `true` mientras haya alguna subida en curso: el formulario no debería enviarse. */
   onOcupado?: (ocupado: boolean) => void
   disabled?: boolean
+  /** El carrusel también va a TikTok: no admite videos. */
+  soloImagenes?: boolean
   /** Nombre accesible del selector de archivos; por defecto «Elegir archivo(s)». */
   etiqueta?: string
 }
@@ -102,6 +104,7 @@ export function SubidaMedios({
   onChange,
   onOcupado,
   disabled = false,
+  soloImagenes = false,
   etiqueta,
 }: Props) {
   const idInput = useId()
@@ -220,7 +223,7 @@ export function SubidaMedios({
     let lugar = limite - itemsRef.current.length
     let sobran = 0
     for (const archivo of archivos) {
-      const problema = validarArchivo(archivo, tipo)
+      const problema = validarArchivo(archivo, tipo, soloImagenes)
       if (problema) {
         problemas.push(problema)
         continue
@@ -317,7 +320,7 @@ export function SubidaMedios({
           id={idInput}
           type="file"
           className="sr-only"
-          accept={aceptarDe(tipo)}
+          accept={aceptarDe(tipo, soloImagenes)}
           multiple={limite > 1}
           disabled={bloqueado}
           aria-label={etiqueta ?? (limite === 1 ? 'Elegir archivo' : 'Elegir archivos')}
@@ -326,7 +329,7 @@ export function SubidaMedios({
         />
       </label>
       <p id={idAyuda} className="m-0 text-[13px] text-muted">
-        {ayudaDeMedios(tipo)}
+        {ayudaDeMedios(tipo, soloImagenes)}
       </p>
 
       {avisos.length > 0 && (
