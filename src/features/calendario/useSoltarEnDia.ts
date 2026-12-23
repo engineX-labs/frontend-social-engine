@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react'
-import { TIPO_ARRASTRE, TIPO_ARRASTRE_PROGRAMADA } from './panelMes'
+import { TIPO_ARRASTRE, TIPO_ARRASTRE_PROGRAMADA, tipoDeOrigen } from './panelMes'
 
 interface Opciones {
   /** Se soltó un borrador sin fecha sobre un día. Sin esto no se acepta. */
@@ -18,8 +18,11 @@ export function useSoltarEnDia({ onSoltar, onMover }: Opciones) {
     { tipo: TIPO_ARRASTRE, soltar: onSoltar, aviso: 'Soltá para programar' },
     { tipo: TIPO_ARRASTRE_PROGRAMADA, soltar: onMover, aviso: 'Soltá para mover acá' },
   ]
-  const destinoDe = (e: DragEvent) =>
-    destinos.find((d) => d.soltar && e.dataTransfer.types.includes(d.tipo))
+  /** El día del que salió una pieza no es un destino: soltarla ahí no cambia nada. */
+  const destinoDe = (e: DragEvent, dia: string) =>
+    e.dataTransfer.types.includes(tipoDeOrigen(dia))
+      ? undefined
+      : destinos.find((d) => d.soltar && e.dataTransfer.types.includes(d.tipo))
   return {
     aviso: (dia: string) => (sobre?.dia === dia ? sobre.aviso : null),
     /** Manejadores del elemento del día; vacío si ese día no acepta nada (pasado o de otro mes). */
@@ -27,7 +30,7 @@ export function useSoltarEnDia({ onSoltar, onMover }: Opciones) {
       acepta && (onSoltar || onMover)
         ? {
             onDragOver: (e: DragEvent) => {
-              const d = destinoDe(e)
+              const d = destinoDe(e, dia)
               if (!d) return
               e.preventDefault()
               e.dataTransfer.dropEffect = 'move'
@@ -38,7 +41,7 @@ export function useSoltarEnDia({ onSoltar, onMover }: Opciones) {
                 setSobre((actual) => (actual?.dia === dia ? null : actual))
             },
             onDrop: (e: DragEvent) => {
-              const d = destinoDe(e)
+              const d = destinoDe(e, dia)
               const id = d && e.dataTransfer.getData(d.tipo)
               setSobre(null)
               if (!d || !id) return

@@ -3,6 +3,7 @@ import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { toast } from 'sonner'
+import { editarProgramada } from '@/api/publicacion'
 import { aUtcDesdeBA } from '@/lib/fecha'
 import { avanzarPieza } from '@/mocks/programadas'
 import { server } from '@/mocks/server'
@@ -125,7 +126,7 @@ describe('Arrastrar una programada a otro día', () => {
   it('el mismo día y un día pasado no piden nada', async () => {
     const pedidos = espiarPatch()
     await montar('/?mes=2026-11')
-    await arrastrar(() => dia.mes(/^sábado 21 de noviembre:/))
+    expect(await arrastrar(() => dia.mes(/^sábado 21 de noviembre:/))).toBe(false)
     expect(await arrastrar(() => dia.mes(/^martes 17 de noviembre:/))).toBe(false)
     await new Promise((r) => setTimeout(r, 50))
     expect(pedidos).toEqual([])
@@ -157,6 +158,51 @@ describe('Arrastrar una programada a otro día', () => {
     const chip = within(dia.mes(/^sábado 21 de noviembre:/)).getByRole('button', { name: CHIP })
     await waitFor(() => expect(chip).toHaveAttribute('draggable', 'true'))
     expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull()
+  })
+
+  it('«Deshacer» no pisa un cambio posterior', async () => {
+    const pedidos = espiarPatch()
+    await montar('/?mes=2026-11')
+    await arrastrar(() => dia.mes(/^miércoles 25 de noviembre:/))
+    const deshacer = await screen.findByRole('button', { name: 'Deshacer' })
+    const otra = aUtcDesdeBA(2026, 11, 26, 20, 0)
+    await editarProgramada('prog-3', { programadaPara: otra })
+    fireEvent.click(deshacer)
+    expect(await screen.findByText(/La dejamos como está/)).toBeInTheDocument()
+    expect(pedidos.at(-1)).toEqual({ programadaPara: otra })
+  })
+
+  it('si «Deshacer» falla, queda para reintentar', async () => {
+    await montar('/?mes=2026-11')
+    await arrastrar(() => dia.mes(/^miércoles 25 de noviembre:/))
+    const deshacer = await screen.findByRole('button', { name: 'Deshacer' })
+    server.use(
+      http.patch(
+        '*/api/programadas/:id',
+        () => HttpResponse.json({ detalle: 'x' }, { status: 503 }),
+        { once: true },
+      ),
+    )
+    fireEvent.click(deshacer)
+    expect(await screen.findByText(/^No la movimos\./)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: CHIP })).not.toHaveAttribute('aria-busy'),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(await screen.findByText(/^Volvió a quedar para el sábado 21/)).toBeInTheDocument()
+  })
+
+  it('sin respuesta del servidor no asegura que no se movió', async () => {
+    server.use(http.patch('*/api/programadas/:id', () => HttpResponse.error()))
+    await montar('/?mes=2026-11')
+    await arrastrar(() => dia.mes(/^miércoles 25 de noviembre:/))
+    expect(await screen.findByText(/^No pudimos confirmar el cambio/)).toBeInTheDocument()
+  })
+
+  it('la pieza abierta en el panel no se arrastra', async () => {
+    await montar('/?mes=2026-11&item=prog-3')
+    const chip = await screen.findByRole('button', { name: CHIP, hidden: true })
+    expect(chip).not.toHaveAttribute('draggable')
   })
 
   it.each(['/?mes=2026-11', '/?mes=2026-11&dia=2026-11-19&vista=semana'])(

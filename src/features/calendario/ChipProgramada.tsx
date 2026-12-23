@@ -37,7 +37,7 @@ export function ChipProgramada({
   return (
     <button
       type="button"
-      {...(seArrastra ? arrastreDeProgramada(pieza.id) : {})}
+      {...(seArrastra ? arrastreDeProgramada(pieza) : {})}
       onClick={onClick}
       aria-busy={moviendo || undefined}
       aria-label={`${hora(pieza.fecha)} ${formato} en ${NOMBRE_RED[pieza.red]}, ${textoDeEstado(situacion)}`}

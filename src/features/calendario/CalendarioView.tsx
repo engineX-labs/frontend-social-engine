@@ -330,6 +330,7 @@ export function CalendarioView() {
                 onSoltar={conPublicar ? programarBorrador : undefined}
                 onMover={conPublicar ? moverProgramada : undefined}
                 moviendo={moviendo}
+                abierta={search.item}
               />
             ) : (
               <motion.div
@@ -368,6 +369,7 @@ export function CalendarioView() {
                   onSoltar={conPublicar ? programarBorrador : undefined}
                   onMover={conPublicar ? moverProgramada : undefined}
                   moviendo={moviendo}
+                  abierta={search.item}
                   onDia={elegirDia}
                   onMas={(dia) => ir({ dia })}
                   onItem={abrir}

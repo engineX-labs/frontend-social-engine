@@ -49,6 +49,8 @@ interface Props {
   onMover?: (id: string, dia: string) => void
   /** Piezas que se están reprogramando: van atenuadas y no se arrastran. */
   moviendo?: ReadonlySet<string>
+  /** La pieza abierta en el panel no se arrastra: su formulario puede tener la fecha a medio editar. */
+  abierta?: string
   onDia: (dia: string) => void
   /** "+N más": elige el día sin alternar (siempre abre su agenda). */
   onMas: (dia: string) => void
@@ -80,6 +82,7 @@ export function Grilla({
   onSoltar,
   onMover,
   moviendo,
+  abierta,
   onDia,
   onMas,
   onItem,
@@ -211,7 +214,7 @@ export function Grilla({
                         key={it.id}
                         pieza={it}
                         retraso={retraso}
-                        arrastrable={Boolean(onMover)}
+                        arrastrable={Boolean(onMover) && it.id !== abierta}
                         moviendo={moviendo?.has(it.id)}
                         onClick={() => onItem(it)}
                       />

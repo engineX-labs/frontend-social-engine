@@ -1,7 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { mensajeDePublicar } from '@/api/errores'
-import { useEditarProgramada } from '@/api/publicacion'
+import { ApiError } from '@/api/http'
+import { programadaQuery, useEditarProgramada } from '@/api/publicacion'
 import { situacionDe, validarFecha } from '@/domain/publicacion'
 import { conReintentoSiProcesando } from '@/features/publicar/reintento'
 import { claveDia, diaLargo, hora } from '@/lib/fecha'
@@ -17,64 +19,97 @@ export function fechaEnDia(fecha: string, dia: string): string {
   return new Date(Date.parse(fecha) + dias * DIA_MS).toISOString()
 }
 
+const cuando = (fecha: string) => `el ${diaLargo(fecha)} a las ${hora(fecha)}`
+
 /**
  * Reprograma una pieza al soltarla en otro día: conserva la hora, guarda enseguida y ofrece
  * «Deshacer». Si no se puede, la pieza queda donde estaba y se dice por qué.
  */
 export function useMoverProgramada() {
   const editar = useEditarProgramada()
+  const queryClient = useQueryClient()
   const enCurso = useRef(new Set<string>())
   const [moviendo, setMoviendo] = useState<ReadonlySet<string>>(() => new Set())
 
-  async function reprogramar(id: string, fecha: string, alGuardar: () => void) {
-    // Un aviso por pieza: el «Deshacer» de un movimiento anterior no queda colgado.
-    const aviso = { id: `mover-${id}`, action: undefined }
-    if (enCurso.current.has(id)) return
+  /** Los errores van en su propio aviso: el de «Deshacer» sigue a la vista y se puede reintentar. */
+  const avisarError = (id: string, texto: string) => toast.error(texto, { id: `mover-error-${id}` })
+
+  /** Corre `guardar` de a una por pieza; `alGuardar` se llama con el calendario ya actualizado. */
+  async function guardarFecha(
+    id: string,
+    fecha: string,
+    { antes, alGuardar }: { antes?: () => Promise<boolean>; alGuardar: () => void },
+  ) {
+    if (enCurso.current.has(id)) {
+      avisarError(id, 'Todavía se está guardando. Probá de nuevo en unos segundos.')
+      return
+    }
     const problema = validarFecha(fecha, Date.now())
     if (problema) {
-      toast.error(`No la movimos. ${problema}.`, aviso)
+      avisarError(id, `No la movimos. ${problema}.`)
       return
     }
     enCurso.current.add(id)
     setMoviendo(new Set(enCurso.current))
     try {
+      if (antes && !(await antes())) return
       await conReintentoSiProcesando(() =>
         editar.mutateAsync({ id, cambios: { programadaPara: fecha } }),
       )
+      toast.dismiss(`mover-error-${id}`)
       alGuardar()
     } catch (e) {
-      const motivo = mensajeDePublicar(e, 'Probá de nuevo en unos segundos.')
-      toast.error(`No la movimos. ${motivo}`, aviso)
+      avisarError(
+        id,
+        e instanceof ApiError
+          ? `No la movimos. ${mensajeDePublicar(e, 'Probá de nuevo en unos segundos.')}`
+          : // Sin respuesta no se sabe si llegó a guardarse.
+            'No pudimos confirmar el cambio. Fijate en el calendario en qué día quedó.',
+      )
     } finally {
       enCurso.current.delete(id)
       setMoviendo(new Set(enCurso.current))
     }
   }
 
+  const deshacer = (id: string, anterior: string, nueva: string) =>
+    guardarFecha(id, anterior, {
+      // Si la volvieron a reprogramar después, «Deshacer» no pisa ese cambio.
+      antes: async () => {
+        const actual = await queryClient.fetchQuery({ ...programadaQuery(id), staleTime: 0 })
+        if (actual.fecha && Date.parse(actual.fecha) === Date.parse(nueva)) return true
+        toast('La publicación cambió después de moverla. La dejamos como está.', {
+          id: `mover-${id}`,
+          action: undefined,
+        })
+        return false
+      },
+      alGuardar: () =>
+        toast(`Volvió a quedar para ${cuando(anterior)}.`, {
+          id: `mover-${id}`,
+          action: undefined,
+        }),
+    })
+
   const mover = (pieza: ProgramadaConFecha, dia: string) => {
     if (situacionDe(pieza) !== 'programada' || claveDia(pieza.fecha) === dia) return
     const { id, fecha: anterior } = pieza
     const nueva = fechaEnDia(anterior, dia)
-    const cuando = (f: string) => `el ${diaLargo(f)} a las ${hora(f)}`
-    void reprogramar(id, nueva, () =>
-      toast(`Reprogramada para ${cuando(nueva)}.`, {
-        id: `mover-${id}`,
-        duration: DURACION_AVISO_MS,
-        action: {
-          label: 'Deshacer',
-          onClick: (e) => {
-            // El aviso queda y se reemplaza por el resultado, también si no se pudo.
-            e.preventDefault()
-            void reprogramar(id, anterior, () =>
-              toast(`Volvió a quedar para ${cuando(anterior)}.`, {
-                id: `mover-${id}`,
-                action: undefined,
-              }),
-            )
+    void guardarFecha(id, nueva, {
+      alGuardar: () =>
+        toast(`Reprogramada para ${cuando(nueva)}.`, {
+          id: `mover-${id}`,
+          duration: DURACION_AVISO_MS,
+          action: {
+            label: 'Deshacer',
+            onClick: (e) => {
+              // El aviso queda hasta que se sepa el resultado, que lo reemplaza.
+              e.preventDefault()
+              void deshacer(id, anterior, nueva)
+            },
           },
-        },
-      }),
-    )
+        }),
+    })
   }
 
   return { mover, moviendo }
