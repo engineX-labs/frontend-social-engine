@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { API_URL } from '@/api/http'
 import { Boton } from '@/components/ui/Boton'
 import { botonClases } from '@/components/ui/boton-clases'
 import { CAMPO } from '@/features/contexto/estilos'
@@ -17,13 +18,21 @@ function enlaceDeClaude(url: string) {
   return `https://claude.ai/customize/connectors?${datos}`
 }
 
+/** La dirección del conector: `/mcp` en el dominio de la API. Sin backend (demo) o con `false` no hay. */
+function direccion() {
+  const propia = String(import.meta.env.VITE_CONECTOR_URL ?? '').trim()
+  if (propia === 'false') return ''
+  if (propia) return propia
+  return URL.canParse(API_URL) ? `${new URL(API_URL).origin}/mcp` : ''
+}
+
 /**
  * «Usalo desde Claude o ChatGPT» en «Perfil de marca»: cómo agregar el conector del backend (`/mcp`).
- * Solo aparece si `VITE_CONECTOR_URL` tiene la dirección.
+ * Prendido por defecto con el backend real; `VITE_CONECTOR_URL=false` lo esconde.
  */
 export function ConectorChat() {
-  const url = String(import.meta.env.VITE_CONECTOR_URL ?? '').trim()
-  const escribe = import.meta.env.VITE_CONECTOR_ESCRITURA === 'true'
+  const url = direccion()
+  const escribe = import.meta.env.VITE_CONECTOR_ESCRITURA !== 'false'
   const idTitulo = useId()
   if (!url) return null
   return (

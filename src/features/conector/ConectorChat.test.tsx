@@ -2,14 +2,33 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConectorChat } from './ConectorChat'
 
+const api = vi.hoisted(() => ({ API_URL: '' }))
+vi.mock('@/api/http', () => api)
+
 const URL_CONECTOR = 'https://api.example.com/mcp'
 
 beforeEach(() => vi.stubEnv('VITE_CONECTOR_URL', URL_CONECTOR))
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  api.API_URL = ''
+})
 
 describe('Usalo desde Claude o ChatGPT', () => {
-  it('sin la dirección configurada no aparece', () => {
+  it('sin configurar nada usa el dominio de la API, sin su prefijo', () => {
     vi.stubEnv('VITE_CONECTOR_URL', '')
+    api.API_URL = 'https://api.real.example/v1'
+    render(<ConectorChat />)
+    expect(screen.getByLabelText('Dirección del conector')).toHaveValue(
+      'https://api.real.example/mcp',
+    )
+  })
+
+  it.each([
+    ['en el demo, sin backend', '', ''],
+    ['apagado con false', 'false', 'https://api.real.example'],
+  ])('no aparece %s', (_, conector, backend) => {
+    vi.stubEnv('VITE_CONECTOR_URL', conector)
+    api.API_URL = backend
     const { container } = render(<ConectorChat />)
     expect(container).toBeEmptyDOMElement()
   })
@@ -44,11 +63,11 @@ describe('Usalo desde Claude o ChatGPT', () => {
     expect(screen.getByLabelText('Dirección del conector')).toHaveValue(URL_CONECTOR)
   })
 
-  it('ofrece publicar solo si el backend tiene la escritura prendida', () => {
-    vi.stubEnv('VITE_CONECTOR_ESCRITURA', '')
+  it('ofrece publicar, salvo que se apague la escritura', () => {
+    vi.stubEnv('VITE_CONECTOR_ESCRITURA', 'false')
     const { rerender } = render(<ConectorChat />)
     expect(screen.queryByText(/programar y publicar/)).not.toBeInTheDocument()
-    vi.stubEnv('VITE_CONECTOR_ESCRITURA', 'true')
+    vi.stubEnv('VITE_CONECTOR_ESCRITURA', '')
     rerender(<ConectorChat key="otra" />)
     expect(screen.getByText(/la foto o el video los subís acá/)).toBeInTheDocument()
   })
