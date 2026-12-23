@@ -35,15 +35,17 @@ export function mesesDeSemana(dias: readonly string[]): string[] {
 
 /**
  * Título de una semana: «7–13 de diciembre 2026»; si cruza de mes, «30 nov – 6 dic 2026»; si cruza de
- * año, «28 dic 2026 – 3 ene 2027». El año va siempre al final (la barra lo pone en gris).
+ * año, «28 dic 2026 – 3 ene 2027». El año va siempre al final (la barra lo pone en gris). Con `corto`
+ * (celular), el mes va abreviado y el año una sola vez: «7–13 dic 2026», «28 dic – 3 ene 2027».
  */
-export function tituloDeSemana(dias: readonly string[]): string {
+export function tituloDeSemana(dias: readonly string[], corto = false): string {
   const primero = dias[0]!
   const ultimo = dias[dias.length - 1]!
   const [a1, m1, d1] = primero.split('-').map(Number) as [number, number, number]
   const [a2, m2, d2] = ultimo.split('-').map(Number) as [number, number, number]
+  const abreviado = (dia: string) => mesEnMinuscula(dia.slice(0, 7)).slice(0, 3)
+  if (a1 === a2 && m1 === m2 && corto) return `${d1}–${d2} ${abreviado(primero)} ${a1}`
   if (a1 === a2 && m1 === m2) return `${d1}–${d2} de ${mesEnMinuscula(primero.slice(0, 7))} ${a1}`
-  const corto = (dia: string) => mesEnMinuscula(dia.slice(0, 7)).slice(0, 3)
-  if (a1 === a2) return `${d1} ${corto(primero)} – ${d2} ${corto(ultimo)} ${a1}`
-  return `${d1} ${corto(primero)} ${a1} – ${d2} ${corto(ultimo)} ${a2}`
+  if (a1 === a2 || corto) return `${d1} ${abreviado(primero)} – ${d2} ${abreviado(ultimo)} ${a2}`
+  return `${d1} ${abreviado(primero)} ${a1} – ${d2} ${abreviado(ultimo)} ${a2}`
 }

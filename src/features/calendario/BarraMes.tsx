@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Boton } from '@/components/ui/Boton'
 import { nombreMes, desplazarMes } from '@/lib/fecha'
+import { cn } from '@/lib/utils'
 
 interface Props {
   mes: string
@@ -8,9 +9,11 @@ interface Props {
   onHoy: () => void
   /** Abre «Nueva publicación». Solo con publicar y programar prendido. */
   onNueva?: () => void
-  /** Con `onVista` se dibuja el selector «Mes | Semana» (el llamador lo pasa solo en pantallas anchas). */
+  /** Con `onVista` se dibuja el selector «Mes | Semana». */
   vista?: 'mes' | 'semana'
   onVista?: (vista: 'mes' | 'semana') => void
+  /** Pantalla angosta: selector con alto para el dedo, a la izquierda de «Nueva», y título de semana más chico. */
+  angosta?: boolean
   /** En la vista Semana: el rango en lugar del mes, y ‹ › mueven de a una semana. */
   semana?: { titulo: string; onPaso: (delta: -1 | 1) => void }
 }
@@ -20,7 +23,16 @@ interface Props {
  * derecha qué hacés («Nueva publicación», siempre en la misma esquina). Los filtros viven en la
  * `Leyenda`, pegada a la grilla.
  */
-export function BarraMes({ mes, onMes, onHoy, onNueva, vista = 'mes', onVista, semana }: Props) {
+export function BarraMes({
+  mes,
+  onMes,
+  onHoy,
+  onNueva,
+  vista = 'mes',
+  onVista,
+  angosta = false,
+  semana,
+}: Props) {
   const nombre = semana ? semana.titulo : nombreMes(mes)
   const corte = nombre.lastIndexOf(' ')
   const titulo = corte < 0 ? nombre : nombre.slice(0, corte)
@@ -50,13 +62,21 @@ export function BarraMes({ mes, onMes, onHoy, onNueva, vista = 'mes', onVista, s
         </Boton>
         <h2
           aria-live="polite"
-          className="mx-1.5 text-2xl font-extrabold tracking-tight @min-[560px]:min-w-52"
+          className={cn(
+            'mx-1.5 font-extrabold tracking-tight @min-[560px]:min-w-52',
+            angosta && semana ? 'text-lg whitespace-nowrap @max-[359px]:mx-0' : 'text-2xl',
+          )}
         >
           {titulo} <span className="font-semibold text-muted">{anio}</span>
         </h2>
         <Boton onClick={onHoy}>Hoy</Boton>
       </div>
-      <div className="ml-auto flex items-center gap-2">
+      <div
+        className={cn(
+          'ml-auto flex items-center gap-2',
+          angosta && 'justify-between @max-[559px]:w-full',
+        )}
+      >
         {onVista && (
           <div
             role="group"
@@ -69,9 +89,11 @@ export function BarraMes({ mes, onMes, onHoy, onNueva, vista = 'mes', onVista, s
                 type="button"
                 aria-pressed={vista === v}
                 onClick={() => onVista(v)}
-                className={`min-h-8 rounded-md px-3 text-sm font-bold transition-colors duration-(--dur-fast) ${
-                  vista === v ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink'
-                }`}
+                className={cn(
+                  'rounded-md px-3 text-sm font-bold transition-colors duration-(--dur-fast)',
+                  angosta ? 'min-h-11' : 'min-h-8',
+                  vista === v ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink',
+                )}
               >
                 {v === 'mes' ? 'Mes' : 'Semana'}
               </button>

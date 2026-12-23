@@ -26,7 +26,7 @@ interface Props {
   onSoltar?: (id: string, dia: string) => void
 }
 
-/** La semana en siete columnas, con la portada grande de cada pieza. Solo en pantallas anchas. */
+/** La semana en siete columnas, con la portada grande de cada pieza. En pantallas angostas va `VistaSemanaFilas`. */
 export function VistaSemana({ dias, hoy, porDia, onItem, onProgramar, onSoltar }: Props) {
   const [sobre, setSobre] = useState<string | null>(null)
   return (

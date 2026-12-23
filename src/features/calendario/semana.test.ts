@@ -61,6 +61,11 @@ describe('tituloDeSemana', () => {
   it('cruzando de año', () => {
     expect(tituloDeSemana(diasDeSemana('2027-01-01'))).toBe('28 dic 2026 – 3 ene 2027')
   })
+  it('corto, para el celular: mes abreviado y el año una sola vez', () => {
+    expect(tituloDeSemana(diasDeSemana('2026-12-10'), true)).toBe('7–13 dic 2026')
+    expect(tituloDeSemana(diasDeSemana('2026-12-03'), true)).toBe('30 nov – 6 dic 2026')
+    expect(tituloDeSemana(diasDeSemana('2027-01-01'), true)).toBe('28 dic – 3 ene 2027')
+  })
   it('el año queda al final, para que la barra lo pinte aparte', () => {
     for (const dia of ['2026-12-10', '2026-12-03', '2027-01-01'])
       expect(tituloDeSemana(diasDeSemana(dia))).toMatch(/ \d{4}$/)
