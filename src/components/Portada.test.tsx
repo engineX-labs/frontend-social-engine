@@ -28,4 +28,11 @@ describe('Portada', () => {
     render(<Portada url={null} idea />)
     expect(screen.queryByLabelText('Sin portada')).toBeNull()
   })
+
+  it('una historia sin imagen se reconoce por su plantilla', () => {
+    const { container } = render(<Portada url={null} formato="Historia" />)
+    expect(container.querySelector('[data-plantilla=historia]')).toHaveTextContent('Historia')
+    // Nunca hubo imagen: no se dice que se perdió.
+    expect(container).not.toHaveTextContent('ya no está disponible')
+  })
 })

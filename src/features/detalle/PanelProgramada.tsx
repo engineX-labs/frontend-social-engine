@@ -4,7 +4,6 @@ import {
   CalendarClock,
   CirclePlus,
   ExternalLink,
-  Film,
   Pencil,
   RotateCw,
   Send,
@@ -27,6 +26,7 @@ import { ConfirmarDialogo } from '@/components/ConfirmarDialogo'
 import { EstadoError } from '@/components/estados'
 import { IconoRed } from '@/components/IconoRed'
 import { PanelLateral } from '@/components/PanelLateral'
+import { Portada } from '@/components/Portada'
 import { Boton } from '@/components/ui/Boton'
 import {
   admitePortada,
@@ -48,6 +48,7 @@ import { conReintentoSiProcesando } from '@/features/publicar/reintento'
 import { claveDia, diaLargo, hora } from '@/lib/fecha'
 import { NOMBRE_RED } from '@/lib/redes'
 import { cn } from '@/lib/utils'
+import { ArchivoDePieza } from './ArchivoDePieza'
 import { Campo, Seccion } from './Cabecera'
 import { cuando } from './formato'
 
@@ -524,12 +525,7 @@ function DetalleProgramada({
         <Seccion titulo="Portada">
           {pieza.portadaUrl ? (
             <div className="aspect-[4/5] w-24 overflow-hidden rounded-lg bg-inset">
-              <img
-                src={pieza.portadaUrl}
-                alt="Portada elegida"
-                loading="lazy"
-                className="size-full object-cover"
-              />
+              <Portada url={pieza.portadaUrl} formato={pieza.formato} />
             </div>
           ) : (
             <p className="m-0 text-sm text-muted">
@@ -549,23 +545,12 @@ function DetalleProgramada({
                 key={`${m.url}-${i}`}
                 className="relative grid aspect-[4/5] place-items-center overflow-hidden rounded-lg bg-inset"
               >
-                <Film className="size-6 text-muted" aria-hidden="true" />
-                {m.tipo === 'imagen' ? (
-                  <img
-                    src={m.url}
-                    alt={`Imagen ${i + 1} de ${pieza.medios.length}`}
-                    loading="lazy"
-                    className="absolute inset-0 size-full object-cover"
-                  />
-                ) : (
-                  <video
-                    src={m.url}
-                    preload="metadata"
-                    muted
-                    aria-label={`Video ${i + 1} de ${pieza.medios.length}`}
-                    className="absolute inset-0 size-full object-cover"
-                  />
-                )}
+                <ArchivoDePieza
+                  medio={m}
+                  etiqueta={`${m.tipo === 'imagen' ? 'Imagen' : 'Video'} ${i + 1} de ${pieza.medios.length}`}
+                  respaldo={i === 0 ? (pieza.portadaUrl ?? null) : null}
+                  formato={pieza.formato}
+                />
               </li>
             ))}
           </ul>

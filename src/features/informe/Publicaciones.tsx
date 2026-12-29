@@ -82,7 +82,7 @@ export function Destacada({ pub }: { pub: PublicacionDelInforme }) {
   return (
     <article className="overflow-hidden rounded-2xl border border-hairline bg-raised sm:flex">
       <div className="relative aspect-[4/5] sm:w-64 sm:shrink-0">
-        <Portada url={pub.portadaUrl ?? null} />
+        <Portada url={pub.portadaUrl ?? null} formato={pub.formato} />
         {pub.vecesLoHabitual !== undefined && pub.rendimiento === 'rindio' && (
           <span className="absolute top-3 left-3 rounded-full bg-accent px-2.5 py-1 text-xs font-extrabold text-on-accent shadow-sm">
             {textoVeces(pub.vecesLoHabitual)}
@@ -106,7 +106,7 @@ export function Chica({ pub }: { pub: PublicacionDelInforme }) {
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-raised">
       <div className="aspect-[4/5]">
-        <Portada url={pub.portadaUrl ?? null} />
+        <Portada url={pub.portadaUrl ?? null} formato={pub.formato} />
       </div>
       <div className="flex flex-1 flex-col items-start gap-2 p-3">
         <Meta pub={pub} corta />
@@ -125,7 +125,7 @@ export function EnFila({ pub }: { pub: PublicacionDelInforme }) {
   return (
     <article className="flex gap-3 rounded-2xl border border-hairline bg-raised p-3">
       <div className="aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-lg">
-        <Portada url={pub.portadaUrl ?? null} />
+        <Portada url={pub.portadaUrl ?? null} formato={pub.formato} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <Meta pub={pub} />

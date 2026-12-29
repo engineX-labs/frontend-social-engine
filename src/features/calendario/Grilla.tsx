@@ -377,7 +377,12 @@ function Chip({
       )}
     >
       <span className="aspect-[4/5] w-7 shrink-0 overflow-hidden rounded-[5px]">
-        <Portada url={publicada ? item.portadaUrl : null} idea={!publicada} mini />
+        <Portada
+          url={publicada ? item.portadaUrl : null}
+          idea={!publicada}
+          formato={item.formato}
+          mini
+        />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="cifra font-mono text-[11px] font-medium text-muted">

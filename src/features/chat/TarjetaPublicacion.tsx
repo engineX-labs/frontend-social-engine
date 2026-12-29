@@ -46,7 +46,12 @@ export function TarjetaPublicacion({ cita }: { cita: Cita }) {
       className={`${CAJA} group animate-aparecer border-line bg-raised shadow-card transition-[border-color,transform] duration-(--dur-fast) ease-brand [animation-duration:var(--dur-base)] hover:border-line-strong active:scale-[0.98] active:duration-(--dur-press)`}
     >
       <span className="h-14 w-11 shrink-0 overflow-hidden rounded-sm">
-        <Portada url={publicada ? data.portadaUrl : null} idea={!publicada} mini />
+        <Portada
+          url={publicada ? data.portadaUrl : null}
+          idea={!publicada}
+          formato={data.formato}
+          mini
+        />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2 text-sm">
