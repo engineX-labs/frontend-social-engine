@@ -203,6 +203,7 @@ function PortadaDeItem({
           <Portada
             url={item.tipo === 'idea' ? null : item.portadaUrl}
             idea={item.tipo === 'idea'}
+            formato={item.tipo === 'historia' ? 'Historia' : item.formato}
           />
         )}
       </span>

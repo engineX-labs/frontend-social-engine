@@ -696,7 +696,7 @@ function Rendimiento({ datos, onItem }: { datos: CalendarioMes; onItem: (id: str
               className="group flex min-w-0 items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-(--dur-fast) hover:bg-inset"
             >
               <Miniatura>
-                <Portada url={mejor.portadaUrl} mini />
+                <Portada url={mejor.portadaUrl} formato={mejor.formato} mini />
               </Miniatura>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="cifra text-xl leading-none font-extrabold tracking-tight">

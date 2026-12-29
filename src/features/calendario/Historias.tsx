@@ -51,7 +51,7 @@ export function ChipHistoria({ historia, retraso }: { historia: Historia; retras
         className="aspect-[4/5] w-7 shrink-0 overflow-hidden rounded-[5px]"
         style={{ animationDelay: `${retraso}ms` }}
       >
-        <Portada url={historia.portadaUrl} mini />
+        <Portada url={historia.portadaUrl} formato="Historia" mini />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="cifra font-mono text-[11px] font-medium text-muted">
@@ -77,7 +77,7 @@ export function TarjetaHistoria({ historia }: { historia: Historia }) {
       )}
     >
       <span className="aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-lg">
-        <Portada url={historia.portadaUrl} />
+        <Portada url={historia.portadaUrl} formato="Historia" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">

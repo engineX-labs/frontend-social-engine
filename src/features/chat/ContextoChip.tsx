@@ -22,6 +22,7 @@ export function ContextoChip({ itemId, onQuitar }: { itemId: string; onQuitar?: 
           <Portada
             url={data.tipo === 'publicada' ? data.portadaUrl : null}
             idea={data.tipo === 'idea'}
+            formato={data.formato}
             mini
           />
         ) : isError ? (

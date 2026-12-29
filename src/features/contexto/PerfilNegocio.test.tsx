@@ -109,7 +109,8 @@ describe('Perfil de marca', () => {
 
   it('está en el menú del usuario y lleva a /perfil', async () => {
     const router = montar('/')
-    await userEvent.click(await screen.findByRole('button', { name: 'Perfil de marca' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Tu cuenta/ }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Perfil de marca' }))
     expect(
       await screen.findByRole('heading', { name: 'Perfil de marca', level: 1 }),
     ).toBeInTheDocument()

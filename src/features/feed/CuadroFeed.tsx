@@ -35,7 +35,7 @@ export function CuadroFeed({
         onClick={() => alAbrir(pub.id)}
         className="group relative block aspect-[4/5] w-full overflow-hidden bg-inset focus-visible:z-10"
       >
-        <Portada url={pub.portadaUrl} />
+        <Portada url={pub.portadaUrl} formato={pub.formato} />
         <span className={`${CHIP} absolute top-2 left-2`} aria-hidden="true">
           <IconoRed red={pub.red} className="size-4" />
         </span>

@@ -73,7 +73,7 @@ export function DetallePublicada({
           transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
           className="aspect-[4/5] w-32 shrink-0 overflow-hidden rounded-xl bg-inset shadow-pop ring-1 ring-hairline min-[420px]:w-36"
         >
-          <Portada url={pub.portadaUrl} />
+          <Portada url={pub.portadaUrl} formato={pub.formato} />
         </motion.div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">

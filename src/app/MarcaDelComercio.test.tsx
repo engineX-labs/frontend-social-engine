@@ -1,5 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -7,6 +12,7 @@ import { yoQuery, type ComercioPropio, type Marca } from '@/api/registro'
 import { server } from '@/mocks/server'
 import { crearRouter } from '@/router'
 import { clerkPrueba } from '@/test/clerk'
+import { MenuCuenta } from './MenuCuenta'
 
 const FOTO = '/api/marca/foto/red-ig?c=c1&vence=9999999999&firma=f&v=aaaa'
 const MARCA: Marca = {
@@ -60,21 +66,29 @@ function montar(ruta = '/') {
   return { router, consultas }
 }
 
+/** El menú solo, dentro de un router mínimo: sin comercio. */
+function MenuCuentaSuelto() {
+  const raiz = createRootRoute({ component: () => <MenuCuenta comercio={null} /> })
+  return <RouterProvider router={createRouter({ routeTree: raiz }) as never} />
+}
+
 const subidas = () => clerkPrueba.usuario.setProfileImage
 
 describe('la marca en la cabecera', () => {
-  it('muestra el logo y el nombre del comercio, y lleva al perfil de marca', async () => {
+  it('muestra un solo perfil, con el logo y el nombre del comercio, y lleva al perfil de marca', async () => {
     const { router } = montar('/')
-    const chip = await screen.findByRole('link', { name: /Rústico Oliva/ })
+    const chip = await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' })
     expect(chip.querySelector('img')).toHaveAttribute('src', expect.stringContaining(FOTO))
+    expect(chip.closest('header')!.querySelectorAll('img')).toHaveLength(1)
     await userEvent.click(chip)
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Perfil de marca' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/perfil'))
   })
 
   it('sin foto muestra las iniciales', async () => {
     marca = { ...MARCA, fotoUrl: null, fotoVersion: null }
     montar('/')
-    const chip = await screen.findByRole('link', { name: /Rústico Oliva/ })
+    const chip = await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' })
     expect(within(chip).getByText('RO')).toBeInTheDocument()
     expect(chip.querySelector('img')).toBeNull()
   })
@@ -84,16 +98,46 @@ describe('la marca en la cabecera', () => {
     await waitFor(() => expect(document.title).toBe('Rústico Oliva · social engine'))
   })
 
-  it('el menú de usuario lleva primero el nombre del comercio', async () => {
+  it('el menú abre la cuenta de Clerk y cierra la sesión', async () => {
     montar('/')
-    const menu = await screen.findByTestId('clerk-user-button')
-    await waitFor(() =>
-      expect(
-        within(menu)
-          .getAllByRole('button')
-          .map((b) => b.textContent),
-      ).toEqual(['Rústico Oliva', 'Perfil de marca']),
-    )
+    const chip = await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' })
+    await userEvent.click(chip)
+    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual([
+      'Perfil de marca',
+      'Administrar cuenta',
+      'Cerrar sesión',
+    ])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Administrar cuenta' }))
+    expect(clerkPrueba.openUserProfile).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('menu')).toBeNull()
+    await userEvent.click(chip)
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
+    expect(clerkPrueba.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('el menú se maneja con el teclado y se cierra al tocar afuera', async () => {
+    montar('/')
+    const chip = await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' })
+    chip.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('menuitem', { name: 'Perfil de marca' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    expect(screen.getByRole('menuitem', { name: 'Cerrar sesión' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    expect(screen.getByRole('menuitem', { name: 'Administrar cuenta' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(chip).toHaveFocus()
+    await userEvent.click(chip)
+    await userEvent.click(document.body)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('sin saber todavía el comercio igual se puede cerrar sesión', async () => {
+    render(<MenuCuentaSuelto />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Tu cuenta' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
+    expect(clerkPrueba.signOut).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -111,7 +155,7 @@ describe('la foto de Instagram como foto de Clerk', () => {
   it('no la vuelve a subir mientras la foto sea la misma', async () => {
     localStorage.setItem('marca:foto-en-clerk:user_de_prueba', 'aaaa')
     montar('/')
-    await screen.findByRole('link', { name: /Rústico Oliva/ })
+    await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' })
     expect(descargas).toBe(0)
     expect(subidas()).not.toHaveBeenCalled()
   })
@@ -126,7 +170,7 @@ describe('la foto de Instagram como foto de Clerk', () => {
   it('sin copia de la foto en el backend no sube nada', async () => {
     marca = { ...MARCA, fotoUrl: null, fotoVersion: null }
     montar('/')
-    await screen.findByRole('link', { name: /Rústico Oliva/ })
+    await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' })
     expect(subidas()).not.toHaveBeenCalled()
   })
 
@@ -134,14 +178,16 @@ describe('la foto de Instagram como foto de Clerk', () => {
     subidas().mockRejectedValueOnce(new Error('Clerk caído'))
     montar('/')
     await waitFor(() => expect(subidas()).toHaveBeenCalledTimes(1))
-    expect(await screen.findByRole('link', { name: /Rústico Oliva/ })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' }),
+    ).toBeInTheDocument()
     expect(localStorage.getItem('marca:foto-en-clerk:user_de_prueba')).toBeNull()
   })
 
   it('si el backend no da la imagen (404) no sube nada', async () => {
     server.use(http.get('*/api/marca/foto/:id', () => new HttpResponse(null, { status: 404 })))
     montar('/')
-    await screen.findByRole('link', { name: /Rústico Oliva/ })
+    await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva' })
     await new Promise((r) => setTimeout(r, 50))
     expect(subidas()).not.toHaveBeenCalled()
     expect(localStorage.getItem('marca:foto-en-clerk:user_de_prueba')).toBeNull()
@@ -185,7 +231,7 @@ describe('Perfil de marca: el encabezado', () => {
     await userEvent.type(campo, 'Rústico Oliva Regionales')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(
-      await screen.findByRole('link', { name: /Rústico Oliva Regionales/ }),
+      await screen.findByRole('button', { name: 'Tu cuenta, Rústico Oliva Regionales' }),
     ).toBeInTheDocument()
     expect(screen.queryByLabelText('Nombre de la marca')).toBeNull()
     expect(document.title).toBe('Rústico Oliva Regionales · social engine')

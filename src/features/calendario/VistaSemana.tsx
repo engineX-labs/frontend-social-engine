@@ -172,7 +172,11 @@ function TarjetaSemana({ item, onClick }: { item: ItemCalendario; onClick: () =>
       )}
     >
       <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-md">
-        <Portada url={publicada ? item.portadaUrl : null} idea={!publicada} />
+        <Portada
+          url={publicada ? item.portadaUrl : null}
+          idea={!publicada}
+          formato={item.formato}
+        />
         {red && (
           <IconoRed
             red={red}

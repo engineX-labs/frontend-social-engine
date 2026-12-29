@@ -1,25 +1,27 @@
-import { ImageOff } from 'lucide-react'
 import { useState } from 'react'
 import { urlDeImagen } from '@/api/http'
 import { cn } from '@/lib/utils'
+import { PlantillaPortada } from './PlantillaPortada'
 import { AvatarFidel } from './ui/AvatarFidel'
 
 /**
  * Portada 4:5; ocupa el contenedor. Sin imagen:
  * - `idea`: marcador de Fidel (todavía no existe la pieza, es una sugerencia);
- * - si no, un marcador neutro.
- * Si la imagen no carga (las URLs de CDN de Instagram y TikTok vencen), muestra el marcador neutro.
+ * - si no, la plantilla de su `formato` (`PlantillaPortada`).
+ * Si la imagen no carga (las URLs de CDN de Instagram y TikTok vencen), muestra la plantilla.
  */
 export function Portada({
   url,
   className,
   mini = false,
   idea = false,
+  formato,
 }: {
   url: string | null
   className?: string
   mini?: boolean
   idea?: boolean
+  formato?: string
 }) {
   // Una URL que falló no se reintenta mientras sea la misma: al cambiar, se vuelve a probar.
   const [fallida, setFallida] = useState<string | null>(null)
@@ -40,8 +42,11 @@ export function Portada({
       </span>
     )
   return (
-    <span className={cn('grid size-full place-items-center bg-inset text-muted', className)}>
-      {mini ? null : <ImageOff className="size-5" aria-label="Sin portada" />}
-    </span>
+    <PlantillaPortada
+      formato={formato}
+      vencida={Boolean(url)}
+      decorativa={mini}
+      className={className}
+    />
   )
 }

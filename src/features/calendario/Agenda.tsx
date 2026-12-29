@@ -109,6 +109,7 @@ export function Agenda({
                     <Portada
                       url={it.tipo === 'publicada' ? it.portadaUrl : null}
                       idea={it.tipo === 'idea'}
+                      formato={it.formato}
                     />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">

@@ -24,11 +24,15 @@ function suscribir(oyente: () => void) {
 
 const getToken = async () => (estado.isSignedIn ? estado.token : null)
 
+/** La instancia de Clerk: abre la ventana de la cuenta. */
+const openUserProfile = vi.fn()
+
 /** El usuario de Clerk de los tests: solo lo que usa la app (la foto de perfil). */
 const usuario = { id: 'user_de_prueba', setProfileImage: vi.fn(async () => ({})) }
 
 export const clerkPrueba = {
   usuario,
+  openUserProfile,
   signOut: vi.fn(async () => clerkPrueba.fijar({ isSignedIn: false })),
   fijar(parcial: Partial<EstadoClerk>) {
     estado = { ...estado, ...parcial }
@@ -38,6 +42,7 @@ export const clerkPrueba = {
     estado = { ...INICIAL }
     clerkPrueba.signOut.mockClear()
     usuario.setProfileImage.mockClear()
+    openUserProfile.mockClear()
   },
 }
 
@@ -65,28 +70,7 @@ export const moduloClerkDePrueba = {
   SignIn: () => <div data-testid="clerk-sign-in" />,
   SignUp: () => <div data-testid="clerk-sign-up" />,
   Waitlist: () => <div data-testid="clerk-waitlist" />,
-  UserButton: Object.assign(
-    ({ children }: { children?: ReactNode }) => (
-      <div data-testid="clerk-user-button">{children}</div>
-    ),
-    {
-      // En Clerk las acciones del menú son parte de su menú desplegable; el doble las deja a la vista
-      // para poder probar que existen y navegan.
-      MenuItems: ({ children }: { children?: ReactNode }) => <>{children}</>,
-      Action: ({
-        label,
-        onClick,
-      }: {
-        label: string
-        labelIcon?: ReactNode
-        onClick?: () => void
-      }) => (
-        <button type="button" onClick={onClick}>
-          {label}
-        </button>
-      ),
-    },
-  ),
   useAuth,
+  useClerk: () => ({ openUserProfile }),
   useUser,
 }
